@@ -71,11 +71,12 @@ def make_convergence_tracker():
     return callback, record, rows
 
 
-def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] | None = None, gap: float = 1e-4, time_limit: float | None = None, chips: tuple[str, ...] = ALL_CHIPS, checkpoint_dir=None, start_values: dict[str, float] | None = None, log_path: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] | None = None, gap: float = 1e-4, time_limit: float | None = None, chips: tuple[str, ...] = ALL_CHIPS, checkpoint_dir=None, start_values: dict[str, float] | None = None, log_path: str | None = None, solver_params: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """chips: the chips the optimizer may use (any of ALL_CHIPS); the others are forbidden.
     checkpoint_dir: if given, the incumbent is saved there during the solve (see optimizer/checkpoint.py).
     start_values: variable name -> value to warm start from, e.g. load_start_values(checkpoint_dir).
     log_path: file that Gurobi writes its log to, in addition to the console.
+    solver_params: extra Gurobi parameters, e.g. {"NodefileStart": 8} to move the search tree to disk beyond 8 GB.
     """
     if pruned_keys is None:
         pruned_keys = set()
@@ -150,7 +151,8 @@ def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] |
             elif where == GRB.Callback.MIP:
                 checkpointer.maybe_flush()
 
-    prob.solve(pulp.GUROBI(msg=True, gapRel=gap, timeLimit=time_limit, warmStart=start_values is not None, logPath=log_path),
+    prob.solve(pulp.GUROBI(msg=True, gapRel=gap, timeLimit=time_limit, warmStart=start_values is not None, logPath=log_path,
+                           **(solver_params or {})),
                callback=callback)
     if checkpointer is not None:
         checkpointer.maybe_flush(force=True)
