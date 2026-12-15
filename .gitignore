@@ -28,3 +28,6 @@ gurobi.env
 gurobi.lic
 
 todo.txt
+
+# Solver checkpoints (large, per machine)
+solutions/checkpoints/

@@ -7,15 +7,33 @@ from gurobipy import GRB
 from optimizer.variables import build_keys, build_lookups, build_selection_variables, build_budget_variables, build_transfer_variables, build_chip_variables
 from optimizer.constraints import add_squad_start_link, add_squad_composition, add_formation, add_team_limit, add_buy_sell_link, add_bought_price_tracking, add_bank_balance, add_sale_proceeds, add_sale_proceeds_linearization, add_transfer_penalty, add_captain_constraints, add_dynamic_duo_linearization, add_chip_usage_limit, add_pdbus_linearization, add_pdbus_captain_suppression, add_chip_exclusivity, add_wildcard_window_limits, add_fielded_permanent_link, add_permanent_freeze_on_uteam, add_uteam_usage_limit, add_uteam_credit, add_uteam_budget, add_gameweek_pruning
 from optimizer.objective import set_season_objective
+from optimizer.checkpoint import Checkpointer
 
 ALL_CHIPS = ("2capt", "pdbus", "wildcard", "uteam")
 
-def extract_chips(gws, variables, chip_names: list[str]) -> pd.DataFrame:
+def extract_chips(gws, variables, chip_names: list[str], value=pulp.value) -> pd.DataFrame:
     chip_rows = []
     for name in chip_names:
         chip_var = variables[name]
-        chip_rows.extend({"gw": w, "chip": name} for w in gws if pulp.value(chip_var[w]) > 0.5)
+        chip_rows.extend({"gw": w, "chip": name} for w in gws if value(chip_var[w]) > 0.5)
     return pd.DataFrame(chip_rows) if chip_rows else pd.DataFrame(columns=["gw", "chip"])
+
+
+def extract_picks(keys, variables, value=pulp.value) -> pd.DataFrame:
+    fielded, start = variables["fielded"], variables["start"]
+    rows = []
+    for k in keys:
+        if value(fielded[k]) > 0.5:
+            p, w = k
+            rows.append({
+                "player_id": p,
+                "gw": w,
+                "in_squad": True,
+                "in_starting_11": value(start[k]) > 0.5,
+                "captain": value(variables["captain"][k]) > 0.5,
+                "vice_captain": value(variables["vice"][k]) > 0.5,
+            })
+    return pd.DataFrame(rows)
 
 
 def _finite(x: float) -> float:
@@ -53,8 +71,12 @@ def make_convergence_tracker():
     return callback, record, rows
 
 
-def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] | None = None, gap: float = 1e-4, time_limit: float | None = None, chips: tuple[str, ...] = ALL_CHIPS) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """chips: the chips the optimizer may use (any of ALL_CHIPS); the others are forbidden."""
+def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] | None = None, gap: float = 1e-4, time_limit: float | None = None, chips: tuple[str, ...] = ALL_CHIPS, checkpoint_dir=None, start_values: dict[str, float] | None = None, log_path: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """chips: the chips the optimizer may use (any of ALL_CHIPS); the others are forbidden.
+    checkpoint_dir: if given, the incumbent is saved there during the solve (see optimizer/checkpoint.py).
+    start_values: variable name -> value to warm start from, e.g. load_start_values(checkpoint_dir).
+    log_path: file that Gurobi writes its log to, in addition to the console.
+    """
     if pruned_keys is None:
         pruned_keys = set()
     unknown = set(chips) - set(ALL_CHIPS)
@@ -109,8 +131,29 @@ def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] |
 
     add_gameweek_pruning(prob, variables, pruned_keys)
 
-    callback, record, convergence_rows = make_convergence_tracker()
-    prob.solve(pulp.GUROBI(msg=True, gapRel=gap, timeLimit=time_limit), callback=callback)
+    if start_values is not None:
+        for v in prob.variables():
+            v.setInitialValue(start_values.get(v.name, 0), check=False)
+
+    track, record, convergence_rows = make_convergence_tracker()
+    checkpointer = None
+    if checkpoint_dir is not None:
+        checkpointer = Checkpointer(checkpoint_dir, prob,
+                                    lambda value: (extract_picks(keys, variables, value), extract_chips(gws, variables, list(ALL_CHIPS), value)),
+                                    convergence_rows)
+
+    def callback(model, where):
+        track(model, where)
+        if checkpointer is not None:
+            if where == GRB.Callback.MIPSOL:
+                checkpointer.on_solution(model)
+            elif where == GRB.Callback.MIP:
+                checkpointer.maybe_flush()
+
+    prob.solve(pulp.GUROBI(msg=True, gapRel=gap, timeLimit=time_limit, warmStart=start_values is not None, logPath=log_path),
+               callback=callback)
+    if checkpointer is not None:
+        checkpointer.maybe_flush(force=True)
 
     # The final bound tightening (e.g. proving optimality) may not trigger a callback
     model = prob.solverModel
@@ -120,21 +163,7 @@ def solve_all_gameweeks(stats: pd.DataFrame, pruned_keys: set[tuple[int, int]] |
 
     print(pulp.LpStatus[prob.status])
 
-    fielded, start = variables["fielded"], variables["start"]
-    rows = []
-    for k in keys:
-        if pulp.value(fielded[k]) > 0.5:
-            p, w = k
-            rows.append({
-                "player_id": p,
-                "gw": w,
-                "in_squad": True,
-                "in_starting_11": pulp.value(start[k]) > 0.5,
-                "captain": pulp.value(variables["captain"][k]) > 0.5,
-                "vice_captain": pulp.value(variables["vice"][k]) > 0.5,
-            })
-    picks = pd.DataFrame(rows)
-
+    picks = extract_picks(keys, variables)
     chips_used = extract_chips(gws, variables, list(ALL_CHIPS))
 
     return picks, chips_used, convergence
