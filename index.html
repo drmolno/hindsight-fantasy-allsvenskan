@@ -205,14 +205,14 @@ window.Quarto = {
 </header>
 
 
-<p>This project explores the maximal possible Fantasy Allsvenskan 2026 score. Instead of playing the game in the standard, predictive manner, we look at the season in hindstight, with the knowledge of how all players performed, and try to figure out the play that would have given the highest number of points. We phrase the problem as an integer program. The program is rather large, and we also investigare certain approximations and clever efficient solutions. On this page we present the optimal play we have found and invite all nerds to find faster ways of getting there. The page is updated as more gameweeks are completed.</p>
+<p>This project explores the maximal possible Fantasy Allsvenskan 2026 score. Instead of playing the game in the standard, predictive manner, we look at the season in hindstight, with the knowledge of how all players performed, and try to figure out the play that would have given the highest number of points. We phrase the problem as an integer program. The program is rather large, and we also investigare certain approximations and clever efficient solutions. On this page we present the best play we have found for the full 2026 season and invite all nerds to find faster ways of getting there.</p>
 <section id="introduction" class="level2">
 <h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
-<p><a href="https://allsvenskan.se/">Allsvenskan</a> is Sweden’s highest football league (21st in Europe <a href="https://www.uefa.com/nationalassociations/uefarankings/country/?year=2027">UEFA</a>). Including 16 teams, from Malmö in the south, to Uppsala in central Sweden (there are no northern teams since GIF Sundsvall were relegated in 2022), the league is played over 30 gameweeks from April through November. Mjällby AIF are reigning champions with the all time 75 points record from 2025. As of September 2026, this year Sirius are on track to take their first ever trofy, though 8 gameweeks remain.</p>
+<p><a href="https://allsvenskan.se/">Allsvenskan</a> is Sweden’s highest football league (21st in Europe <a href="https://www.uefa.com/nationalassociations/uefarankings/country/?year=2027">UEFA</a>). Including 16 teams, from Malmö in the south, to Uppsala in central Sweden (there are no northern teams since GIF Sundsvall were relegated in 2022), the league is played over 30 gameweeks from April through November. Mjällby AIF won the 2025 title with the all time record of 75 points. In 2026, IK Sirius took their first ever title. After nearly throwing away a huge lead, they secured it in the last gameweek, three points ahead of Hammarby.</p>
 <p>For football enthusaists who did not make it as players, <em>Fantasy</em> Allsvenskan provides an alternative chance to be the best, or at least to dominate the local friends league. Based on the enourmously popular <a href="https://fantasy.premierleague.com/en/">Fantasy Premier League</a>, <a href="https://fantasy.allsvenskan.se/">Fantasy Allsvenskan</a> is a strategy game where the objective is to compose a squad of Allsvenskan players, who are then scored based on their real life performance. The fantasy manager who collects the most points over the whole season wins. Now while silly, this is not a simple game. With the option of transfering players between gameweeks, the selection of the starting 11 (out of the 15 player squad), and the choice of a captain (one player who’s score is counted twice), all to optimize a score based on what <em>might</em> happen in the chaotic league, Fantasy Allsvenskan is a highly complex and stochastic prediction problem.</p>
 <p>In this project, we simplify the problem by completely removing stochasticity from the equation, trying to approach the maximal <em>possible</em> score. We look at the season in hindsight, knowing exactly how many points each players scored each gameweek. If used correctly, this information <em>should</em> lead to a good score. For instance, while predicting 4 goals from Heintz against VSK is unlikely, choosing to play him, in hindsight, with the knowledge of these goals, is obvious. Now while seeing into the future is a powerful ability (which could be used to bet one’s life savings on Heintz 4 goals instead of playing a childrens fantasy game), fully optimizing the decisions is still a highly complex task. Looking at the each gameweek separately, it is feasible (while not trivial, as budget and player position constraints have to be considered) to select the best players for a starting 11. However, as transfer costs and booster chips are added to the problem, the optimization complexity grows fast.</p>
 <p><a href="https://alpscode.com/blog/hindsight-optimization/">Alpscode</a> solved the hindsight optimization problem for FPL the 2019/2020 season (this page is inspired by Alpscode’s blog post) by phrasing it as a mixed-integer linear program, and found a solution which scored 4984 points, where the best predictive human player (Joshua Bull: another mathematician) scored 2557 points (<a href="https://www.youtube.com/watch?v=LzEuweGrHvc">mathematical strategy explained here</a>). The rather large difference goes to show the difficulty of the prediction problem.</p>
-<p>In this project, we approach the hindsight Fantasy Allsvenskan problem, which to our knowledge has not been solved before. We phrase the problem as an integer program and solve it using highly optimized software. Given that the program is large and the optimization is slow, we also play around with effienct approximations based on preemptively pruning parts of the available choices. So far we have been able to solve the problem to proven optimality, but it takes many hours, and the problem grows with every gameweek. We therefore invite anyone to contribute smart and fast heuristics, such as new pruning strategies. Our code is available in this <a href="https://github.com/drmolno/hindsight-fantasy-allsvenskan">github repo</a>.</p>
+<p>In this project, we approach the hindsight Fantasy Allsvenskan problem, which to our knowledge has not been solved before. We phrase the problem as an integer program and solve it using highly optimized software. Given that the program is large and the optimization is slow, we also play around with effienct approximations based on preemptively pruning parts of the available choices. We have solved the problem to proven optimality for the first 23 gameweeks, which took more than six days of computing. For the full season of 30 gameweeks we stopped the solver after 72 hours, with a best found score proven to be within 1.8% of the optimum. We therefore invite anyone to contribute smart and fast heuristics, such as new pruning strategies. Our code is available in this <a href="https://github.com/drmolno/hindsight-fantasy-allsvenskan">github repo</a>.</p>
 <p><em>Disclaimer</em>. if it is not yet cristal clear, this page will not help you win the normal, predictive Fantasy Allsvenskan. Not this year nor the coming. That is, unless you can see into the future.</p>
 <p><strong>Notational convention</strong>. By <em>players</em> we mean actual Allsvenskan football players (like Lien and Hegland), and thus, we call us nerds playing the fantasy game <em>managers</em>. <em>Club</em> refers to an Allsvenskan club (in which the players play, e.g., DIF), while team means a fantasy team that a manager manages.</p>
 </section>
@@ -961,12 +961,12 @@ z \le y, \qquad z \le U x, \qquad z \ge y - U(1 - x) .
 <section id="optimization" class="level3">
 <h3 class="anchored" data-anchor-id="optimization">Optimization</h3>
 <p>We run the optimization with <a href="https://www.gurobi.com/">GUROBI</a> through the Python <a href="https://pypi.org/project/PuLP/">PuLP package</a>.</p>
+<p>The full season is slow to solve, so we run it in two steps. First we solve a pruned version of the problem (see the pruning section below), which takes about 1.5 hours. Its solution is also a valid play in the full problem, so we use it as the starting point (a <em>warm start</em>) for the solver on the full, unpruned problem. During the run, the best solution found so far is saved regularly, so a long run can be resumed after a crash.</p>
 </section>
 </section>
 <section id="results" class="level2 page-columns page-full">
 <h2 class="anchored" data-anchor-id="results">Results</h2>
-<p><em>Currently the problem has been solved until gameweek 22.</em></p>
-<p>We first solve the full problem. The optimizer finished after around 33 hours, with the convergence shown in <a href="#fig-convergence" class="quarto-xref">Figure&nbsp;1</a>. In the end the (proven) optimal score is <strong>2861</strong> points. We see that this score is found after around 2 hours, and the rest of the time is spent reducing the upper bound. The full optimal solution is found in <a href="#tbl-season-grid" class="quarto-xref">Table&nbsp;2</a> below. <a href="#tbl-positions" class="quarto-xref">Table&nbsp;3</a> shows the most important contributers per position. <a href="#tbl-clubs" class="quarto-xref">Table&nbsp;4</a> shows the contributions by each of the clubs (while Hammarby has the most utilized player, Djurgården is the most contributing club).</p>
+<p>We solve the full problem for all 30 gameweeks. We stopped the optimizer after 72 hours, with the convergence shown in <a href="#fig-convergence" class="quarto-xref">Figure&nbsp;1</a>. The best found score is <strong>3760</strong> points, and the solver has proven that no play scores more than <strong>3826</strong> points, so the best found solution is within 1.76% of the optimum. Starting from the warm start of 3673 points, the score of 3760 is found after about 40 minutes, and the rest of the run is spent reducing the upper bound. Whether 3760 is optimal is still open. The best found solution is shown in <a href="#tbl-season-grid" class="quarto-xref">Table&nbsp;2</a> below. <a href="#tbl-positions" class="quarto-xref">Table&nbsp;3</a> shows the most important contributors per position. <a href="#tbl-clubs" class="quarto-xref">Table&nbsp;4</a> shows the contributions by each of the clubs (Hammarby is the most contributing club, while Djurgården’s Hegland is the most contributing player).</p>
 <div id="cell-fig-convergence" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-display">
 <div id="fig-convergence" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1003,934 +1003,1222 @@ Table&nbsp;2: The best found solution: formation, squad and starting 11 per game
 <div aria-describedby="tbl-season-grid-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display" data-execution_count="15">
 <style type="text/css">
-#T_2c34e table {
+#T_8fe0d table {
   font-size: 0.9em;
   width: 100%;
 }
-#T_2c34e tr {
+#T_8fe0d tr {
   border-bottom: 1px solid #ddd;
 }
-#T_2c34e .starters-end {
+#T_8fe0d .starters-end {
   border-bottom: 3px solid #333;
 }
-#T_2c34e th {
+#T_8fe0d th {
   padding: 6px 10px;
   text-align: center;
   min-width: 160px;
 }
-#T_2c34e  td {
+#T_8fe0d  td {
   padding: 6px 10px;
   text-align: center;
   min-width: 160px;
 }
-#T_2c34e th {
+#T_8fe0d th {
   background-color: #f5f5f5;
 }
 </style>
 
-<table id="T_2c34e" class="cell caption-top table table-sm table-striped small">
+<table id="T_8fe0d" class="cell caption-top table table-sm table-striped small">
 <thead>
 <tr class="header">
 <th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
-<th id="T_2c34e_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">GW1</th>
-<th id="T_2c34e_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">GW2</th>
-<th id="T_2c34e_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">GW3</th>
-<th id="T_2c34e_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">GW4</th>
-<th id="T_2c34e_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">GW5</th>
-<th id="T_2c34e_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">GW6</th>
-<th id="T_2c34e_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">GW7</th>
-<th id="T_2c34e_level0_col7" class="col_heading level0 col7" data-quarto-table-cell-role="th">GW8</th>
-<th id="T_2c34e_level0_col8" class="col_heading level0 col8" data-quarto-table-cell-role="th">GW9</th>
-<th id="T_2c34e_level0_col9" class="col_heading level0 col9" data-quarto-table-cell-role="th">GW10</th>
-<th id="T_2c34e_level0_col10" class="col_heading level0 col10" data-quarto-table-cell-role="th">GW11</th>
-<th id="T_2c34e_level0_col11" class="col_heading level0 col11" data-quarto-table-cell-role="th">GW12</th>
-<th id="T_2c34e_level0_col12" class="col_heading level0 col12" data-quarto-table-cell-role="th">GW13</th>
-<th id="T_2c34e_level0_col13" class="col_heading level0 col13" data-quarto-table-cell-role="th">GW14</th>
-<th id="T_2c34e_level0_col14" class="col_heading level0 col14" data-quarto-table-cell-role="th">GW15</th>
-<th id="T_2c34e_level0_col15" class="col_heading level0 col15" data-quarto-table-cell-role="th">GW16</th>
-<th id="T_2c34e_level0_col16" class="col_heading level0 col16" data-quarto-table-cell-role="th">GW17</th>
-<th id="T_2c34e_level0_col17" class="col_heading level0 col17" data-quarto-table-cell-role="th">GW18</th>
-<th id="T_2c34e_level0_col18" class="col_heading level0 col18" data-quarto-table-cell-role="th">GW19</th>
-<th id="T_2c34e_level0_col19" class="col_heading level0 col19" data-quarto-table-cell-role="th">GW20</th>
-<th id="T_2c34e_level0_col20" class="col_heading level0 col20" data-quarto-table-cell-role="th">GW21</th>
-<th id="T_2c34e_level0_col21" class="col_heading level0 col21" data-quarto-table-cell-role="th">GW22</th>
+<th id="T_8fe0d_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">GW1</th>
+<th id="T_8fe0d_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">GW2</th>
+<th id="T_8fe0d_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">GW3</th>
+<th id="T_8fe0d_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">GW4</th>
+<th id="T_8fe0d_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">GW5</th>
+<th id="T_8fe0d_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">GW6</th>
+<th id="T_8fe0d_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">GW7</th>
+<th id="T_8fe0d_level0_col7" class="col_heading level0 col7" data-quarto-table-cell-role="th">GW8</th>
+<th id="T_8fe0d_level0_col8" class="col_heading level0 col8" data-quarto-table-cell-role="th">GW9</th>
+<th id="T_8fe0d_level0_col9" class="col_heading level0 col9" data-quarto-table-cell-role="th">GW10</th>
+<th id="T_8fe0d_level0_col10" class="col_heading level0 col10" data-quarto-table-cell-role="th">GW11</th>
+<th id="T_8fe0d_level0_col11" class="col_heading level0 col11" data-quarto-table-cell-role="th">GW12</th>
+<th id="T_8fe0d_level0_col12" class="col_heading level0 col12" data-quarto-table-cell-role="th">GW13</th>
+<th id="T_8fe0d_level0_col13" class="col_heading level0 col13" data-quarto-table-cell-role="th">GW14</th>
+<th id="T_8fe0d_level0_col14" class="col_heading level0 col14" data-quarto-table-cell-role="th">GW15</th>
+<th id="T_8fe0d_level0_col15" class="col_heading level0 col15" data-quarto-table-cell-role="th">GW16</th>
+<th id="T_8fe0d_level0_col16" class="col_heading level0 col16" data-quarto-table-cell-role="th">GW17</th>
+<th id="T_8fe0d_level0_col17" class="col_heading level0 col17" data-quarto-table-cell-role="th">GW18</th>
+<th id="T_8fe0d_level0_col18" class="col_heading level0 col18" data-quarto-table-cell-role="th">GW19</th>
+<th id="T_8fe0d_level0_col19" class="col_heading level0 col19" data-quarto-table-cell-role="th">GW20</th>
+<th id="T_8fe0d_level0_col20" class="col_heading level0 col20" data-quarto-table-cell-role="th">GW21</th>
+<th id="T_8fe0d_level0_col21" class="col_heading level0 col21" data-quarto-table-cell-role="th">GW22</th>
+<th id="T_8fe0d_level0_col22" class="col_heading level0 col22" data-quarto-table-cell-role="th">GW23</th>
+<th id="T_8fe0d_level0_col23" class="col_heading level0 col23" data-quarto-table-cell-role="th">GW24</th>
+<th id="T_8fe0d_level0_col24" class="col_heading level0 col24" data-quarto-table-cell-role="th">GW25</th>
+<th id="T_8fe0d_level0_col25" class="col_heading level0 col25" data-quarto-table-cell-role="th">GW26</th>
+<th id="T_8fe0d_level0_col26" class="col_heading level0 col26" data-quarto-table-cell-role="th">GW27</th>
+<th id="T_8fe0d_level0_col27" class="col_heading level0 col27" data-quarto-table-cell-role="th">GW28</th>
+<th id="T_8fe0d_level0_col28" class="col_heading level0 col28" data-quarto-table-cell-role="th">GW29</th>
+<th id="T_8fe0d_level0_col29" class="col_heading level0 col29" data-quarto-table-cell-role="th">GW30</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<th id="T_2c34e_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">Formation</th>
-<td id="T_2c34e_row0_col0" class="data row0 col0">3-5-2</td>
-<td id="T_2c34e_row0_col1" class="data row0 col1">5-3-2</td>
-<td id="T_2c34e_row0_col2" class="data row0 col2">3-5-2</td>
-<td id="T_2c34e_row0_col3" class="data row0 col3">4-4-2</td>
-<td id="T_2c34e_row0_col4" class="data row0 col4">3-4-3</td>
-<td id="T_2c34e_row0_col5" class="data row0 col5">4-5-1</td>
-<td id="T_2c34e_row0_col6" class="data row0 col6">4-3-3</td>
-<td id="T_2c34e_row0_col7" class="data row0 col7">3-4-3</td>
-<td id="T_2c34e_row0_col8" class="data row0 col8">4-4-2</td>
-<td id="T_2c34e_row0_col9" class="data row0 col9">3-4-3</td>
-<td id="T_2c34e_row0_col10" class="data row0 col10">3-4-3</td>
-<td id="T_2c34e_row0_col11" class="data row0 col11">4-3-3</td>
-<td id="T_2c34e_row0_col12" class="data row0 col12">4-4-2</td>
-<td id="T_2c34e_row0_col13" class="data row0 col13">4-4-2</td>
-<td id="T_2c34e_row0_col14" class="data row0 col14">4-3-3</td>
-<td id="T_2c34e_row0_col15" class="data row0 col15">3-4-3</td>
-<td id="T_2c34e_row0_col16" class="data row0 col16">3-5-2</td>
-<td id="T_2c34e_row0_col17" class="data row0 col17">3-5-2</td>
-<td id="T_2c34e_row0_col18" class="data row0 col18">5-4-1</td>
-<td id="T_2c34e_row0_col19" class="data row0 col19">4-4-2</td>
-<td id="T_2c34e_row0_col20" class="data row0 col20">3-5-2</td>
-<td id="T_2c34e_row0_col21" class="data row0 col21">4-4-2</td>
+<th id="T_8fe0d_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">Formation</th>
+<td id="T_8fe0d_row0_col0" class="data row0 col0">4-5-1</td>
+<td id="T_8fe0d_row0_col1" class="data row0 col1">5-3-2</td>
+<td id="T_8fe0d_row0_col2" class="data row0 col2">3-5-2</td>
+<td id="T_8fe0d_row0_col3" class="data row0 col3">4-4-2</td>
+<td id="T_8fe0d_row0_col4" class="data row0 col4">3-4-3</td>
+<td id="T_8fe0d_row0_col5" class="data row0 col5">4-5-1</td>
+<td id="T_8fe0d_row0_col6" class="data row0 col6">4-3-3</td>
+<td id="T_8fe0d_row0_col7" class="data row0 col7">3-4-3</td>
+<td id="T_8fe0d_row0_col8" class="data row0 col8">4-4-2</td>
+<td id="T_8fe0d_row0_col9" class="data row0 col9">3-4-3</td>
+<td id="T_8fe0d_row0_col10" class="data row0 col10">3-5-2</td>
+<td id="T_8fe0d_row0_col11" class="data row0 col11">4-3-3</td>
+<td id="T_8fe0d_row0_col12" class="data row0 col12">5-3-2</td>
+<td id="T_8fe0d_row0_col13" class="data row0 col13">3-5-2</td>
+<td id="T_8fe0d_row0_col14" class="data row0 col14">4-3-3</td>
+<td id="T_8fe0d_row0_col15" class="data row0 col15">3-4-3</td>
+<td id="T_8fe0d_row0_col16" class="data row0 col16">3-5-2</td>
+<td id="T_8fe0d_row0_col17" class="data row0 col17">3-5-2</td>
+<td id="T_8fe0d_row0_col18" class="data row0 col18">5-4-1</td>
+<td id="T_8fe0d_row0_col19" class="data row0 col19">4-4-2</td>
+<td id="T_8fe0d_row0_col20" class="data row0 col20">3-5-2</td>
+<td id="T_8fe0d_row0_col21" class="data row0 col21">3-4-3</td>
+<td id="T_8fe0d_row0_col22" class="data row0 col22">3-4-3</td>
+<td id="T_8fe0d_row0_col23" class="data row0 col23">3-4-3</td>
+<td id="T_8fe0d_row0_col24" class="data row0 col24">5-4-1</td>
+<td id="T_8fe0d_row0_col25" class="data row0 col25">4-5-1</td>
+<td id="T_8fe0d_row0_col26" class="data row0 col26">4-5-1</td>
+<td id="T_8fe0d_row0_col27" class="data row0 col27">4-4-2</td>
+<td id="T_8fe0d_row0_col28" class="data row0 col28">3-5-2</td>
+<td id="T_8fe0d_row0_col29" class="data row0 col29">4-5-1</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">Starting 11</th>
-<td id="T_2c34e_row1_col0" class="data row1 col0">Rinne (GK, Djurgården) 10</td>
-<td id="T_2c34e_row1_col1" class="data row1 col1">Gustafsson (GK, Örgryte IS) 9</td>
-<td id="T_2c34e_row1_col2" class="data row1 col2">Wallinder (GK, Mjällby AIF) 9</td>
-<td id="T_2c34e_row1_col3" class="data row1 col3">Wallinder (GK, Mjällby AIF) 10</td>
-<td id="T_2c34e_row1_col4" class="data row1 col4">Wallinder (GK, Mjällby AIF) 8</td>
-<td id="T_2c34e_row1_col5" class="data row1 col5">Krasniqi (GK, GAIS) (V) 7</td>
-<td id="T_2c34e_row1_col6" class="data row1 col6">Krasniqi (GK, GAIS) (V) 8</td>
-<td id="T_2c34e_row1_col7" class="data row1 col7">Krasniqi (GK, GAIS) 11</td>
-<td id="T_2c34e_row1_col8" class="data row1 col8">Rönning (GK, Halmstads BK) 8</td>
-<td id="T_2c34e_row1_col9" class="data row1 col9">Krasniqi (GK, GAIS) 8</td>
-<td id="T_2c34e_row1_col10" class="data row1 col10">Rönning (GK, Halmstads BK) 8</td>
-<td id="T_2c34e_row1_col11" class="data row1 col11">Krasniqi (GK, GAIS) 9</td>
-<td id="T_2c34e_row1_col12" class="data row1 col12">Rinne (GK, Djurgården) 8</td>
-<td id="T_2c34e_row1_col13" class="data row1 col13">Rinne (GK, Djurgården) 7</td>
-<td id="T_2c34e_row1_col14" class="data row1 col14">Rinne (GK, Djurgården) 12</td>
-<td id="T_2c34e_row1_col15" class="data row1 col15">Jäger (GK, Västerås SK) 9</td>
-<td id="T_2c34e_row1_col16" class="data row1 col16">Igonen (GK, Degerfors IF) 11</td>
-<td id="T_2c34e_row1_col17" class="data row1 col17">Jäger (GK, Västerås SK) 9</td>
-<td id="T_2c34e_row1_col18" class="data row1 col18">Rinne (GK, Djurgården) (V) 19</td>
-<td id="T_2c34e_row1_col19" class="data row1 col19">Igonen (GK, Degerfors IF) 8</td>
-<td id="T_2c34e_row1_col20" class="data row1 col20">Celic (GK, IK Sirius) 10</td>
-<td id="T_2c34e_row1_col21" class="data row1 col21">Jäger (GK, Västerås SK) 8</td>
+<th id="T_8fe0d_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">Starting 11</th>
+<td id="T_8fe0d_row1_col0" class="data row1 col0">Hahn (GK, Hammarby) 10</td>
+<td id="T_8fe0d_row1_col1" class="data row1 col1">Gustafsson (GK, Örgryte IS) 9</td>
+<td id="T_8fe0d_row1_col2" class="data row1 col2">Wallinder (GK, Mjällby AIF) 9</td>
+<td id="T_8fe0d_row1_col3" class="data row1 col3">Wallinder (GK, Mjällby AIF) 10</td>
+<td id="T_8fe0d_row1_col4" class="data row1 col4">Wallinder (GK, Mjällby AIF) 8</td>
+<td id="T_8fe0d_row1_col5" class="data row1 col5">Krasniqi (GK, GAIS) 7</td>
+<td id="T_8fe0d_row1_col6" class="data row1 col6">Krasniqi (GK, GAIS) 8</td>
+<td id="T_8fe0d_row1_col7" class="data row1 col7">Krasniqi (GK, GAIS) 11</td>
+<td id="T_8fe0d_row1_col8" class="data row1 col8">Rönning (GK, Halmstads BK) 8</td>
+<td id="T_8fe0d_row1_col9" class="data row1 col9">Krasniqi (GK, GAIS) 8</td>
+<td id="T_8fe0d_row1_col10" class="data row1 col10">Rönning (GK, Halmstads BK) 8</td>
+<td id="T_8fe0d_row1_col11" class="data row1 col11">Krasniqi (GK, GAIS) 9</td>
+<td id="T_8fe0d_row1_col12" class="data row1 col12">Rinne (GK, Djurgården) (V) 8</td>
+<td id="T_8fe0d_row1_col13" class="data row1 col13">Rinne (GK, Djurgården) 7</td>
+<td id="T_8fe0d_row1_col14" class="data row1 col14">Rinne (GK, Djurgården) (V) 12</td>
+<td id="T_8fe0d_row1_col15" class="data row1 col15">Krasniqi (GK, GAIS) 9</td>
+<td id="T_8fe0d_row1_col16" class="data row1 col16">Igonen (GK, Degerfors IF) 11</td>
+<td id="T_8fe0d_row1_col17" class="data row1 col17">Rinne (GK, Djurgården) 9</td>
+<td id="T_8fe0d_row1_col18" class="data row1 col18">Rinne (GK, Djurgården) (V) 19</td>
+<td id="T_8fe0d_row1_col19" class="data row1 col19">Igonen (GK, Degerfors IF) 8</td>
+<td id="T_8fe0d_row1_col20" class="data row1 col20">Rinne (GK, Djurgården) 8</td>
+<td id="T_8fe0d_row1_col21" class="data row1 col21">Igonen (GK, Degerfors IF) 7</td>
+<td id="T_8fe0d_row1_col22" class="data row1 col22">Rinne (GK, Djurgården) 10</td>
+<td id="T_8fe0d_row1_col23" class="data row1 col23">Berisha (GK, BK Häcken) 10</td>
+<td id="T_8fe0d_row1_col24" class="data row1 col24">Berisha (GK, BK Häcken) 9</td>
+<td id="T_8fe0d_row1_col25" class="data row1 col25">Berisha (GK, BK Häcken) 10</td>
+<td id="T_8fe0d_row1_col26" class="data row1 col26">Berisha (GK, BK Häcken) 7</td>
+<td id="T_8fe0d_row1_col27" class="data row1 col27">Rahm (GK, Örgryte IS) 14</td>
+<td id="T_8fe0d_row1_col28" class="data row1 col28">Igonen (GK, Degerfors IF) 10</td>
+<td id="T_8fe0d_row1_col29" class="data row1 col29">Rahm (GK, Örgryte IS) (V) 9</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row2_col0" class="data row2 col0">Hult (DEF, IF Elfsborg) (V) 7</td>
-<td id="T_2c34e_row2_col1" class="data row2 col1">Hult (DEF, IF Elfsborg) 24</td>
-<td id="T_2c34e_row2_col2" class="data row2 col2">Persson (DEF, Hammarby) 12</td>
-<td id="T_2c34e_row2_col3" class="data row2 col3">Skoglund (DEF, Hammarby) 6</td>
-<td id="T_2c34e_row2_col4" class="data row2 col4">Soumah (DEF, IK Sirius) 8</td>
-<td id="T_2c34e_row2_col5" class="data row2 col5">Eriksson (DEF, Hammarby) 7</td>
-<td id="T_2c34e_row2_col6" class="data row2 col6">Eriksson (DEF, Hammarby) 14</td>
-<td id="T_2c34e_row2_col7" class="data row2 col7">Barslund (DEF, BP) 7</td>
-<td id="T_2c34e_row2_col8" class="data row2 col8">Ekström (DEF, IK Sirius) 10</td>
-<td id="T_2c34e_row2_col9" class="data row2 col9">Krusnell (DEF, IK Sirius) 12</td>
-<td id="T_2c34e_row2_col10" class="data row2 col10">Djuric (DEF, Malmö FF) 8</td>
-<td id="T_2c34e_row2_col11" class="data row2 col11">Djuric (DEF, Malmö FF) 12</td>
-<td id="T_2c34e_row2_col12" class="data row2 col12">Soumah (DEF, IK Sirius) 8</td>
-<td id="T_2c34e_row2_col13" class="data row2 col13">Soumah (DEF, IK Sirius) 10</td>
-<td id="T_2c34e_row2_col14" class="data row2 col14">Soumah (DEF, IK Sirius) 8</td>
-<td id="T_2c34e_row2_col15" class="data row2 col15">Zandén (DEF, BP) (V) 9</td>
-<td id="T_2c34e_row2_col16" class="data row2 col16">Persson (DEF, Hammarby) 12</td>
-<td id="T_2c34e_row2_col17" class="data row2 col17">Winther (DEF, Hammarby) 6</td>
-<td id="T_2c34e_row2_col18" class="data row2 col18">Ståhl (DEF, Djurgården) 14</td>
-<td id="T_2c34e_row2_col19" class="data row2 col19">Rönnlöf Castegren (DEF, IK Sirius) 7</td>
-<td id="T_2c34e_row2_col20" class="data row2 col20">Winther (DEF, Hammarby) (V) 8</td>
-<td id="T_2c34e_row2_col21" class="data row2 col21">Winther (DEF, Hammarby) 7</td>
+<th id="T_8fe0d_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row2_col0" class="data row2 col0">Hult (DEF, IF Elfsborg) (V) 7</td>
+<td id="T_8fe0d_row2_col1" class="data row2 col1">Hult (DEF, IF Elfsborg) (C) 24</td>
+<td id="T_8fe0d_row2_col2" class="data row2 col2">Persson (DEF, Hammarby) 12</td>
+<td id="T_8fe0d_row2_col3" class="data row2 col3">Skoglund (DEF, Hammarby) 6</td>
+<td id="T_8fe0d_row2_col4" class="data row2 col4">Soumah (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row2_col5" class="data row2 col5">Eriksson (DEF, Hammarby) 7</td>
+<td id="T_8fe0d_row2_col6" class="data row2 col6">Eriksson (DEF, Hammarby) 14</td>
+<td id="T_8fe0d_row2_col7" class="data row2 col7">Barslund (DEF, BP) 7</td>
+<td id="T_8fe0d_row2_col8" class="data row2 col8">Ekström (DEF, IK Sirius) (V) 10</td>
+<td id="T_8fe0d_row2_col9" class="data row2 col9">Krusnell (DEF, IK Sirius) 12</td>
+<td id="T_8fe0d_row2_col10" class="data row2 col10">Djuric (DEF, Malmö FF) 8</td>
+<td id="T_8fe0d_row2_col11" class="data row2 col11">Djuric (DEF, Malmö FF) 12</td>
+<td id="T_8fe0d_row2_col12" class="data row2 col12">Winther (DEF, Hammarby) 7</td>
+<td id="T_8fe0d_row2_col13" class="data row2 col13">Soumah (DEF, IK Sirius) 10</td>
+<td id="T_8fe0d_row2_col14" class="data row2 col14">Soumah (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row2_col15" class="data row2 col15">Zandén (DEF, BP) 9</td>
+<td id="T_8fe0d_row2_col16" class="data row2 col16">Persson (DEF, Hammarby) 12</td>
+<td id="T_8fe0d_row2_col17" class="data row2 col17">Winther (DEF, Hammarby) 6</td>
+<td id="T_8fe0d_row2_col18" class="data row2 col18">Ståhl (DEF, Djurgården) 14</td>
+<td id="T_8fe0d_row2_col19" class="data row2 col19">Anker (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row2_col20" class="data row2 col20">Winther (DEF, Hammarby) 8</td>
+<td id="T_8fe0d_row2_col21" class="data row2 col21">Winther (DEF, Hammarby) 7</td>
+<td id="T_8fe0d_row2_col22" class="data row2 col22">Anker (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row2_col23" class="data row2 col23">Persson (DEF, Hammarby) (C) 26</td>
+<td id="T_8fe0d_row2_col24" class="data row2 col24">Persson (DEF, Hammarby) 7</td>
+<td id="T_8fe0d_row2_col25" class="data row2 col25">Skoglund (DEF, Hammarby) 12</td>
+<td id="T_8fe0d_row2_col26" class="data row2 col26">Karlsson (DEF, Västerås SK) 7</td>
+<td id="T_8fe0d_row2_col27" class="data row2 col27">Larsson (DEF, Kalmar FF) 8</td>
+<td id="T_8fe0d_row2_col28" class="data row2 col28">Wembangomo (DEF, BK Häcken) 6</td>
+<td id="T_8fe0d_row2_col29" class="data row2 col29">Larsson (DEF, Kalmar FF) 8</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row3_col0" class="data row3 col0">Dyrestam (DEF, Örgryte IS) 7</td>
-<td id="T_2c34e_row3_col1" class="data row3 col1">Sundgren (DEF, Degerfors IF) 26</td>
-<td id="T_2c34e_row3_col2" class="data row3 col2">Anker (DEF, IK Sirius) 14</td>
-<td id="T_2c34e_row3_col3" class="data row3 col3">Soumah (DEF, IK Sirius) 8</td>
-<td id="T_2c34e_row3_col4" class="data row3 col4">Iqbal (DEF, Mjällby AIF) 6</td>
-<td id="T_2c34e_row3_col5" class="data row3 col5">Skoglund (DEF, Hammarby) 10</td>
-<td id="T_2c34e_row3_col6" class="data row3 col6">Skoglund (DEF, Hammarby) 8</td>
-<td id="T_2c34e_row3_col7" class="data row3 col7">Baggesen (DEF, Västerås SK) 8</td>
-<td id="T_2c34e_row3_col8" class="data row3 col8">Jansson (DEF, Kalmar FF) (C) 24</td>
-<td id="T_2c34e_row3_col9" class="data row3 col9">Rönnlöf Castegren (DEF, IK Sirius) 13</td>
-<td id="T_2c34e_row3_col10" class="data row3 col10">Larsson (DEF, Kalmar FF) 8</td>
-<td id="T_2c34e_row3_col11" class="data row3 col11">Krusnell (DEF, IK Sirius) 8</td>
-<td id="T_2c34e_row3_col12" class="data row3 col12">Tenho (DEF, Djurgården) 7</td>
-<td id="T_2c34e_row3_col13" class="data row3 col13">Tenho (DEF, Djurgården) 8</td>
-<td id="T_2c34e_row3_col14" class="data row3 col14">Anker (DEF, IK Sirius) 13</td>
-<td id="T_2c34e_row3_col15" class="data row3 col15">de Brienne (DEF, GAIS) 12</td>
-<td id="T_2c34e_row3_col16" class="data row3 col16">Winther (DEF, Hammarby) 12</td>
-<td id="T_2c34e_row3_col17" class="data row3 col17">Johansson (DEF, Djurgården) (V) 12</td>
-<td id="T_2c34e_row3_col18" class="data row3 col18">Tenho (DEF, Djurgården) 12</td>
-<td id="T_2c34e_row3_col19" class="data row3 col19">Helander (DEF, BK Häcken) 7</td>
-<td id="T_2c34e_row3_col20" class="data row3 col20">Rönnlöf Castegren (DEF, IK Sirius) 7</td>
-<td id="T_2c34e_row3_col21" class="data row3 col21">Rönnlöf Castegren (DEF, IK Sirius) 9</td>
+<th id="T_8fe0d_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row3_col0" class="data row3 col0">Cissé (DEF, AIK) 9</td>
+<td id="T_8fe0d_row3_col1" class="data row3 col1">Sundgren (DEF, Degerfors IF) 26</td>
+<td id="T_8fe0d_row3_col2" class="data row3 col2">Anker (DEF, IK Sirius) (V) 14</td>
+<td id="T_8fe0d_row3_col3" class="data row3 col3">Soumah (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row3_col4" class="data row3 col4">Iqbal (DEF, Mjällby AIF) 6</td>
+<td id="T_8fe0d_row3_col5" class="data row3 col5">Skoglund (DEF, Hammarby) 10</td>
+<td id="T_8fe0d_row3_col6" class="data row3 col6">Skoglund (DEF, Hammarby) 8</td>
+<td id="T_8fe0d_row3_col7" class="data row3 col7">Baggesen (DEF, Västerås SK) 8</td>
+<td id="T_8fe0d_row3_col8" class="data row3 col8">Jansson (DEF, Kalmar FF) (C) 24</td>
+<td id="T_8fe0d_row3_col9" class="data row3 col9">Rönnlöf Castegren (DEF, IK Sirius) 13</td>
+<td id="T_8fe0d_row3_col10" class="data row3 col10">Larsson (DEF, Kalmar FF) 8</td>
+<td id="T_8fe0d_row3_col11" class="data row3 col11">Krusnell (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row3_col12" class="data row3 col12">Soumah (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row3_col13" class="data row3 col13">Keita (DEF, Kalmar FF) 9</td>
+<td id="T_8fe0d_row3_col14" class="data row3 col14">Anker (DEF, IK Sirius) 13</td>
+<td id="T_8fe0d_row3_col15" class="data row3 col15">de Brienne (DEF, GAIS) 12</td>
+<td id="T_8fe0d_row3_col16" class="data row3 col16">Winther (DEF, Hammarby) 12</td>
+<td id="T_8fe0d_row3_col17" class="data row3 col17">Johansson (DEF, Djurgården) 12</td>
+<td id="T_8fe0d_row3_col18" class="data row3 col18">Tenho (DEF, Djurgården) 12</td>
+<td id="T_8fe0d_row3_col19" class="data row3 col19">Rönnlöf Castegren (DEF, IK Sirius) 7</td>
+<td id="T_8fe0d_row3_col20" class="data row3 col20">Tolf (DEF, IFK Göteborg) 7</td>
+<td id="T_8fe0d_row3_col21" class="data row3 col21">Rönnlöf Castegren (DEF, IK Sirius) 9</td>
+<td id="T_8fe0d_row3_col22" class="data row3 col22">Tolf (DEF, IFK Göteborg) 15</td>
+<td id="T_8fe0d_row3_col23" class="data row3 col23">Wembangomo (DEF, BK Häcken) 7</td>
+<td id="T_8fe0d_row3_col24" class="data row3 col24">Karlsson (DEF, Västerås SK) 13</td>
+<td id="T_8fe0d_row3_col25" class="data row3 col25">Karlsson (DEF, Västerås SK) 8</td>
+<td id="T_8fe0d_row3_col26" class="data row3 col26">Wembangomo (DEF, BK Häcken) 7</td>
+<td id="T_8fe0d_row3_col27" class="data row3 col27">Zandén (DEF, BP) 7</td>
+<td id="T_8fe0d_row3_col28" class="data row3 col28">Boman (DEF, Halmstads BK) 7</td>
+<td id="T_8fe0d_row3_col29" class="data row3 col29">Boman (DEF, Halmstads BK) 12</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row4_col0" class="data row4 col0">Andreasson (DEF, Örgryte IS) 8</td>
-<td id="T_2c34e_row4_col1" class="data row4 col1">Ohlsson (DEF, Degerfors IF) 26</td>
-<td id="T_2c34e_row4_col2" class="data row4 col2">Iqbal (DEF, Mjällby AIF) 8</td>
-<td id="T_2c34e_row4_col3" class="data row4 col3">Jansson (DEF, Kalmar FF) 6</td>
-<td id="T_2c34e_row4_col4" class="data row4 col4">Bonde (DEF, Västerås SK) (C) 30</td>
-<td id="T_2c34e_row4_col5" class="data row4 col5">Jansson (DEF, Kalmar FF) 9</td>
-<td id="T_2c34e_row4_col6" class="data row4 col6">Ekström (DEF, IK Sirius) 8</td>
-<td id="T_2c34e_row4_col7" class="data row4 col7">de Brienne (DEF, GAIS) (V) 16</td>
-<td id="T_2c34e_row4_col8" class="data row4 col8">Strand (DEF, BP) 9</td>
-<td id="T_2c34e_row4_col9" class="data row4 col9">Cardaklija (DEF, GAIS) 13</td>
-<td id="T_2c34e_row4_col10" class="data row4 col10">Jansson (DEF, Kalmar FF) 13</td>
-<td id="T_2c34e_row4_col11" class="data row4 col11">Johansson (DEF, Djurgården) 13</td>
-<td id="T_2c34e_row4_col12" class="data row4 col12">Johansson (DEF, Djurgården) 7</td>
-<td id="T_2c34e_row4_col13" class="data row4 col13">Keita (DEF, Kalmar FF) 9</td>
-<td id="T_2c34e_row4_col14" class="data row4 col14">Tenho (DEF, Djurgården) 12</td>
-<td id="T_2c34e_row4_col15" class="data row4 col15">Renecke (DEF, Hammarby) 14</td>
-<td id="T_2c34e_row4_col16" class="data row4 col16">Diatara (DEF, Degerfors IF) 13</td>
-<td id="T_2c34e_row4_col17" class="data row4 col17">Zandén (DEF, BP) 10</td>
-<td id="T_2c34e_row4_col18" class="data row4 col18">Johansson (DEF, Djurgården) 14</td>
-<td id="T_2c34e_row4_col19" class="data row4 col19">Johansson (DEF, Djurgården) 7</td>
-<td id="T_2c34e_row4_col20" class="data row4 col20">Johansson (DEF, Djurgården) 8</td>
-<td id="T_2c34e_row4_col21" class="data row4 col21">Helander (DEF, BK Häcken) 10</td>
+<th id="T_8fe0d_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row4_col0" class="data row4 col0">Dyrestam (DEF, Örgryte IS) 7</td>
+<td id="T_8fe0d_row4_col1" class="data row4 col1">Ohlsson (DEF, Degerfors IF) (V) 26</td>
+<td id="T_8fe0d_row4_col2" class="data row4 col2">Iqbal (DEF, Mjällby AIF) 8</td>
+<td id="T_8fe0d_row4_col3" class="data row4 col3">Jansson (DEF, Kalmar FF) 6</td>
+<td id="T_8fe0d_row4_col4" class="data row4 col4">Bonde (DEF, Västerås SK) (C) 30</td>
+<td id="T_8fe0d_row4_col5" class="data row4 col5">Jansson (DEF, Kalmar FF) 9</td>
+<td id="T_8fe0d_row4_col6" class="data row4 col6">Ekström (DEF, IK Sirius) 8</td>
+<td id="T_8fe0d_row4_col7" class="data row4 col7">de Brienne (DEF, GAIS) (V) 16</td>
+<td id="T_8fe0d_row4_col8" class="data row4 col8">Strand (DEF, BP) 9</td>
+<td id="T_8fe0d_row4_col9" class="data row4 col9">Cardaklija (DEF, GAIS) 13</td>
+<td id="T_8fe0d_row4_col10" class="data row4 col10">Jansson (DEF, Kalmar FF) (V) 13</td>
+<td id="T_8fe0d_row4_col11" class="data row4 col11">Johansson (DEF, Djurgården) 13</td>
+<td id="T_8fe0d_row4_col12" class="data row4 col12">Yeboah (DEF, IFK Göteborg) 10</td>
+<td id="T_8fe0d_row4_col13" class="data row4 col13">Bergquist (DEF, AIK) 8</td>
+<td id="T_8fe0d_row4_col14" class="data row4 col14">Yeboah (DEF, IFK Göteborg) 8</td>
+<td id="T_8fe0d_row4_col15" class="data row4 col15">Renecke (DEF, Hammarby) 14</td>
+<td id="T_8fe0d_row4_col16" class="data row4 col16">Diatara (DEF, Degerfors IF) 13</td>
+<td id="T_8fe0d_row4_col17" class="data row4 col17">Zandén (DEF, BP) 10</td>
+<td id="T_8fe0d_row4_col18" class="data row4 col18">Johansson (DEF, Djurgården) 14</td>
+<td id="T_8fe0d_row4_col19" class="data row4 col19">Johansson (DEF, Djurgården) (V) 7</td>
+<td id="T_8fe0d_row4_col20" class="data row4 col20">Johansson (DEF, Djurgården) (V) 8</td>
+<td id="T_8fe0d_row4_col21" class="data row4 col21">Tolf (DEF, IFK Göteborg) 8</td>
+<td id="T_8fe0d_row4_col22" class="data row4 col22">Johansson (DEF, Djurgården) 8</td>
+<td id="T_8fe0d_row4_col23" class="data row4 col23">Wendin Thomasson (DEF, GAIS) 11</td>
+<td id="T_8fe0d_row4_col24" class="data row4 col24">Wembangomo (DEF, BK Häcken) (V) 12</td>
+<td id="T_8fe0d_row4_col25" class="data row4 col25">Zandén (DEF, BP) 7</td>
+<td id="T_8fe0d_row4_col26" class="data row4 col26">Larsson (DEF, Kalmar FF) 6</td>
+<td id="T_8fe0d_row4_col27" class="data row4 col27">Lagerlund (DEF, Örgryte IS) 8</td>
+<td id="T_8fe0d_row4_col28" class="data row4 col28">Lagerlund (DEF, Örgryte IS) 10</td>
+<td id="T_8fe0d_row4_col29" class="data row4 col29">Lagerlund (DEF, Örgryte IS) 8</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row5_col0" class="data row5 col0">Besara (MID, Hammarby) 10</td>
-<td id="T_2c34e_row5_col1" class="data row5 col1">Dyrestam (DEF, Örgryte IS) 24</td>
-<td id="T_2c34e_row5_col2" class="data row5 col2">Haksabanovic (MID, Malmö FF) 9</td>
-<td id="T_2c34e_row5_col3" class="data row5 col3">Iqbal (DEF, Mjällby AIF) 7</td>
-<td id="T_2c34e_row5_col4" class="data row5 col4">Haksabanovic (MID, Malmö FF) (V) 7</td>
-<td id="T_2c34e_row5_col5" class="data row5 col5">Barslund (DEF, BP) 13</td>
-<td id="T_2c34e_row5_col6" class="data row5 col6">Jansson (DEF, Kalmar FF) 7</td>
-<td id="T_2c34e_row5_col7" class="data row5 col7">Besara (MID, Hammarby) (C) 48</td>
-<td id="T_2c34e_row5_col8" class="data row5 col8">Magnusson (DEF, Västerås SK) 9</td>
-<td id="T_2c34e_row5_col9" class="data row5 col9">Busuladzic (MID, Malmö FF) 12</td>
-<td id="T_2c34e_row5_col10" class="data row5 col10">Lindberg (MID, BK Häcken) 11</td>
-<td id="T_2c34e_row5_col11" class="data row5 col11">Baggesen (DEF, Västerås SK) 14</td>
-<td id="T_2c34e_row5_col12" class="data row5 col12">Bergquist (DEF, AIK) 11</td>
-<td id="T_2c34e_row5_col13" class="data row5 col13">Bergquist (DEF, AIK) 8</td>
-<td id="T_2c34e_row5_col14" class="data row5 col14">Keita (DEF, Kalmar FF) 9</td>
-<td id="T_2c34e_row5_col15" class="data row5 col15">Lind (MID, Hammarby) 13</td>
-<td id="T_2c34e_row5_col16" class="data row5 col16">Lind (MID, Hammarby) 11</td>
-<td id="T_2c34e_row5_col17" class="data row5 col17">Lind (MID, Hammarby) (C) 30</td>
-<td id="T_2c34e_row5_col18" class="data row5 col18">Une (DEF, Djurgården) 14</td>
-<td id="T_2c34e_row5_col19" class="data row5 col19">de Brienne (DEF, GAIS) 7</td>
-<td id="T_2c34e_row5_col20" class="data row5 col20">Lindberg (MID, BK Häcken) 8</td>
-<td id="T_2c34e_row5_col21" class="data row5 col21">de Brienne (DEF, GAIS) 7</td>
+<th id="T_8fe0d_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row5_col0" class="data row5 col0">Andreasson (DEF, Örgryte IS) 8</td>
+<td id="T_8fe0d_row5_col1" class="data row5 col1">Dyrestam (DEF, Örgryte IS) 24</td>
+<td id="T_8fe0d_row5_col2" class="data row5 col2">Haksabanovic (MID, Malmö FF) 9</td>
+<td id="T_8fe0d_row5_col3" class="data row5 col3">Iqbal (DEF, Mjällby AIF) (V) 7</td>
+<td id="T_8fe0d_row5_col4" class="data row5 col4">Haksabanovic (MID, Malmö FF) (V) 7</td>
+<td id="T_8fe0d_row5_col5" class="data row5 col5">Barslund (DEF, BP) 13</td>
+<td id="T_8fe0d_row5_col6" class="data row5 col6">Jansson (DEF, Kalmar FF) 7</td>
+<td id="T_8fe0d_row5_col7" class="data row5 col7">Besara (MID, Hammarby) (C) 48</td>
+<td id="T_8fe0d_row5_col8" class="data row5 col8">Magnusson (DEF, Västerås SK) 9</td>
+<td id="T_8fe0d_row5_col9" class="data row5 col9">Lind (MID, Hammarby) 13</td>
+<td id="T_8fe0d_row5_col10" class="data row5 col10">Madjed (MID, Hammarby) 9</td>
+<td id="T_8fe0d_row5_col11" class="data row5 col11">Baggesen (DEF, Västerås SK) 14</td>
+<td id="T_8fe0d_row5_col12" class="data row5 col12">Johansson (DEF, Djurgården) 7</td>
+<td id="T_8fe0d_row5_col13" class="data row5 col13">Lind (MID, Hammarby) 8</td>
+<td id="T_8fe0d_row5_col14" class="data row5 col14">Keita (DEF, Kalmar FF) 9</td>
+<td id="T_8fe0d_row5_col15" class="data row5 col15">Lind (MID, Hammarby) 13</td>
+<td id="T_8fe0d_row5_col16" class="data row5 col16">Lind (MID, Hammarby) 11</td>
+<td id="T_8fe0d_row5_col17" class="data row5 col17">Lind (MID, Hammarby) (C) 30</td>
+<td id="T_8fe0d_row5_col18" class="data row5 col18">Une (DEF, Djurgården) 14</td>
+<td id="T_8fe0d_row5_col19" class="data row5 col19">Skuseth (DEF, Degerfors IF) 8</td>
+<td id="T_8fe0d_row5_col20" class="data row5 col20">Lindberg (MID, BK Häcken) 8</td>
+<td id="T_8fe0d_row5_col21" class="data row5 col21">Lindberg (MID, BK Häcken) 12</td>
+<td id="T_8fe0d_row5_col22" class="data row5 col22">Lindberg (MID, BK Häcken) 15</td>
+<td id="T_8fe0d_row5_col23" class="data row5 col23">Persson (MID, IK Sirius) 12</td>
+<td id="T_8fe0d_row5_col24" class="data row5 col24">Gregor (DEF, Halmstads BK) 10</td>
+<td id="T_8fe0d_row5_col25" class="data row5 col25">Nsabiyumva (DEF, Västerås SK) (C) 30</td>
+<td id="T_8fe0d_row5_col26" class="data row5 col26">Bonde (DEF, Västerås SK) (V) 8</td>
+<td id="T_8fe0d_row5_col27" class="data row5 col27">Bonde (DEF, Västerås SK) 8</td>
+<td id="T_8fe0d_row5_col28" class="data row5 col28">Madjed (MID, Hammarby) 10</td>
+<td id="T_8fe0d_row5_col29" class="data row5 col29">Bonde (DEF, Västerås SK) 7</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row6_col0" class="data row6 col0">Bjerkebo (MID, IK Sirius) 11</td>
-<td id="T_2c34e_row6_col1" class="data row6 col1">Andreasson (DEF, Örgryte IS) 26</td>
-<td id="T_2c34e_row6_col2" class="data row6 col2">Lind (MID, Hammarby) (C) 36</td>
-<td id="T_2c34e_row6_col3" class="data row6 col3">Haksabanovic (MID, Malmö FF) 7</td>
-<td id="T_2c34e_row6_col4" class="data row6 col4">Kruse (MID, IFK Göteborg) 11</td>
-<td id="T_2c34e_row6_col5" class="data row6 col5">Haksabanovic (MID, Malmö FF) 12</td>
-<td id="T_2c34e_row6_col6" class="data row6 col6">Bjerkebo (MID, IK Sirius) (C) 30</td>
-<td id="T_2c34e_row6_col7" class="data row6 col7">Lind (MID, Hammarby) 9</td>
-<td id="T_2c34e_row6_col8" class="data row6 col8">Sagoe Jr (MID, Kalmar FF) 8</td>
-<td id="T_2c34e_row6_col9" class="data row6 col9">Lind (MID, Hammarby) 13</td>
-<td id="T_2c34e_row6_col10" class="data row6 col10">Sagoe Jr (MID, Kalmar FF) 11</td>
-<td id="T_2c34e_row6_col11" class="data row6 col11">Lindberg (MID, BK Häcken) (C) 30</td>
-<td id="T_2c34e_row6_col12" class="data row6 col12">Lind (MID, Hammarby) 10</td>
-<td id="T_2c34e_row6_col13" class="data row6 col13">Lind (MID, Hammarby) 8</td>
-<td id="T_2c34e_row6_col14" class="data row6 col14">Haksabanovic (MID, Malmö FF) 11</td>
-<td id="T_2c34e_row6_col15" class="data row6 col15">Bjerkebo (MID, IK Sirius) 8</td>
-<td id="T_2c34e_row6_col16" class="data row6 col16">Bjerkebo (MID, IK Sirius) (V) 11</td>
-<td id="T_2c34e_row6_col17" class="data row6 col17">Lindberg (MID, BK Häcken) 13</td>
-<td id="T_2c34e_row6_col18" class="data row6 col18">Hermannsson (DEF, IFK Göteborg) 13</td>
-<td id="T_2c34e_row6_col19" class="data row6 col19">Lind (MID, Hammarby) 8</td>
-<td id="T_2c34e_row6_col20" class="data row6 col20">Hegland (MID, Djurgården) 13</td>
-<td id="T_2c34e_row6_col21" class="data row6 col21">Lindberg (MID, BK Häcken) 12</td>
+<th id="T_8fe0d_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row6_col0" class="data row6 col0">Bjerkebo (MID, IK Sirius) 11</td>
+<td id="T_8fe0d_row6_col1" class="data row6 col1">Andreasson (DEF, Örgryte IS) 26</td>
+<td id="T_8fe0d_row6_col2" class="data row6 col2">Lind (MID, Hammarby) (C) 36</td>
+<td id="T_8fe0d_row6_col3" class="data row6 col3">Haksabanovic (MID, Malmö FF) 7</td>
+<td id="T_8fe0d_row6_col4" class="data row6 col4">Kruse (MID, IFK Göteborg) 11</td>
+<td id="T_8fe0d_row6_col5" class="data row6 col5">Haksabanovic (MID, Malmö FF) 12</td>
+<td id="T_8fe0d_row6_col6" class="data row6 col6">Bjerkebo (MID, IK Sirius) (C) 30</td>
+<td id="T_8fe0d_row6_col7" class="data row6 col7">Lind (MID, Hammarby) 9</td>
+<td id="T_8fe0d_row6_col8" class="data row6 col8">Sagoe Jr (MID, Kalmar FF) 8</td>
+<td id="T_8fe0d_row6_col9" class="data row6 col9">Heintz (MID, IFK Göteborg) (C) 69</td>
+<td id="T_8fe0d_row6_col10" class="data row6 col10">Lindberg (MID, BK Häcken) 11</td>
+<td id="T_8fe0d_row6_col11" class="data row6 col11">Madjed (MID, Hammarby) 6</td>
+<td id="T_8fe0d_row6_col12" class="data row6 col12">Bergquist (DEF, AIK) 11</td>
+<td id="T_8fe0d_row6_col13" class="data row6 col13">Bjerkebo (MID, IK Sirius) (V) 11</td>
+<td id="T_8fe0d_row6_col14" class="data row6 col14">Bjerkebo (MID, IK Sirius) 9</td>
+<td id="T_8fe0d_row6_col15" class="data row6 col15">Bjerkebo (MID, IK Sirius) (V) 8</td>
+<td id="T_8fe0d_row6_col16" class="data row6 col16">Bjerkebo (MID, IK Sirius) 11</td>
+<td id="T_8fe0d_row6_col17" class="data row6 col17">Lindberg (MID, BK Häcken) 13</td>
+<td id="T_8fe0d_row6_col18" class="data row6 col18">Hermannsson (DEF, IFK Göteborg) 13</td>
+<td id="T_8fe0d_row6_col19" class="data row6 col19">Lind (MID, Hammarby) 8</td>
+<td id="T_8fe0d_row6_col20" class="data row6 col20">Hegland (MID, Djurgården) 13</td>
+<td id="T_8fe0d_row6_col21" class="data row6 col21">Hove (MID, AIK) 8</td>
+<td id="T_8fe0d_row6_col22" class="data row6 col22">Hegland (MID, Djurgården) (V) 10</td>
+<td id="T_8fe0d_row6_col23" class="data row6 col23">Söderbäck (MID, Kalmar FF) 12</td>
+<td id="T_8fe0d_row6_col24" class="data row6 col24">Zandén (DEF, BP) 11</td>
+<td id="T_8fe0d_row6_col25" class="data row6 col25">Rygaard (MID, BK Häcken) 6</td>
+<td id="T_8fe0d_row6_col26" class="data row6 col26">Madjed (MID, Hammarby) 12</td>
+<td id="T_8fe0d_row6_col27" class="data row6 col27">Madjed (MID, Hammarby) 9</td>
+<td id="T_8fe0d_row6_col28" class="data row6 col28">Carneil (MID, Halmstads BK) (V) 14</td>
+<td id="T_8fe0d_row6_col29" class="data row6 col29">Siltanen (MID, Djurgården) 10</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row7_col0" class="data row7 col0">Olsson (MID, IF Elfsborg) 10</td>
-<td id="T_2c34e_row7_col1" class="data row7 col1">Bjerkebo (MID, IK Sirius) (C) 10</td>
-<td id="T_2c34e_row7_col2" class="data row7 col2">Bjerkebo (MID, IK Sirius) 13</td>
-<td id="T_2c34e_row7_col3" class="data row7 col3">Bjerkebo (MID, IK Sirius) 7</td>
-<td id="T_2c34e_row7_col4" class="data row7 col4">Sagoe Jr (MID, Kalmar FF) 10</td>
-<td id="T_2c34e_row7_col5" class="data row7 col5">Lind (MID, Hammarby) 11</td>
-<td id="T_2c34e_row7_col6" class="data row7 col6">Hegland (MID, Djurgården) 15</td>
-<td id="T_2c34e_row7_col7" class="data row7 col7">Hegland (MID, Djurgården) 9</td>
-<td id="T_2c34e_row7_col8" class="data row7 col8">Celina (MID, AIK) 10</td>
-<td id="T_2c34e_row7_col9" class="data row7 col9">Heintz (MID, IFK Göteborg) (C) 69</td>
-<td id="T_2c34e_row7_col10" class="data row7 col10">Samuelsen (MID, Mjällby AIF) 15</td>
-<td id="T_2c34e_row7_col11" class="data row7 col11">Hegland (MID, Djurgården) 15</td>
-<td id="T_2c34e_row7_col12" class="data row7 col12">Madjed (MID, Hammarby) (C) 28</td>
-<td id="T_2c34e_row7_col13" class="data row7 col13">Bjerkebo (MID, IK Sirius) 11</td>
-<td id="T_2c34e_row7_col14" class="data row7 col14">Bjerkebo (MID, IK Sirius) 9</td>
-<td id="T_2c34e_row7_col15" class="data row7 col15">Sagoe Jr (MID, Kalmar FF) 10</td>
-<td id="T_2c34e_row7_col16" class="data row7 col16">Lindberg (MID, BK Häcken) 10</td>
-<td id="T_2c34e_row7_col17" class="data row7 col17">Hegland (MID, Djurgården) 8</td>
-<td id="T_2c34e_row7_col18" class="data row7 col18">Okkels (MID, Djurgården) 13</td>
-<td id="T_2c34e_row7_col19" class="data row7 col19">Heintz (MID, IFK Göteborg) 10</td>
-<td id="T_2c34e_row7_col20" class="data row7 col20">Hove (MID, AIK) 12</td>
-<td id="T_2c34e_row7_col21" class="data row7 col21">Hove (MID, AIK) 8</td>
+<th id="T_8fe0d_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row7_col0" class="data row7 col0">Olsson (MID, IF Elfsborg) 10</td>
+<td id="T_8fe0d_row7_col1" class="data row7 col1">Bjerkebo (MID, IK Sirius) 10</td>
+<td id="T_8fe0d_row7_col2" class="data row7 col2">Bjerkebo (MID, IK Sirius) 13</td>
+<td id="T_8fe0d_row7_col3" class="data row7 col3">Bjerkebo (MID, IK Sirius) 7</td>
+<td id="T_8fe0d_row7_col4" class="data row7 col4">Sagoe Jr (MID, Kalmar FF) 10</td>
+<td id="T_8fe0d_row7_col5" class="data row7 col5">Lind (MID, Hammarby) 11</td>
+<td id="T_8fe0d_row7_col6" class="data row7 col6">Hegland (MID, Djurgården) 15</td>
+<td id="T_8fe0d_row7_col7" class="data row7 col7">Hegland (MID, Djurgården) 9</td>
+<td id="T_8fe0d_row7_col8" class="data row7 col8">Celina (MID, AIK) 10</td>
+<td id="T_8fe0d_row7_col9" class="data row7 col9">Zeneli (MID, IF Elfsborg) 12</td>
+<td id="T_8fe0d_row7_col10" class="data row7 col10">Sagoe Jr (MID, Kalmar FF) 11</td>
+<td id="T_8fe0d_row7_col11" class="data row7 col11">Lindberg (MID, BK Häcken) 15</td>
+<td id="T_8fe0d_row7_col12" class="data row7 col12">Lind (MID, Hammarby) 10</td>
+<td id="T_8fe0d_row7_col13" class="data row7 col13">Hegland (MID, Djurgården) 8</td>
+<td id="T_8fe0d_row7_col14" class="data row7 col14">Hegland (MID, Djurgården) 10</td>
+<td id="T_8fe0d_row7_col15" class="data row7 col15">Sagoe Jr (MID, Kalmar FF) 10</td>
+<td id="T_8fe0d_row7_col16" class="data row7 col16">Hegland (MID, Djurgården) 8</td>
+<td id="T_8fe0d_row7_col17" class="data row7 col17">Hegland (MID, Djurgården) (V) 8</td>
+<td id="T_8fe0d_row7_col18" class="data row7 col18">Okkels (MID, Djurgården) 13</td>
+<td id="T_8fe0d_row7_col19" class="data row7 col19">Heintz (MID, IFK Göteborg) 10</td>
+<td id="T_8fe0d_row7_col20" class="data row7 col20">Hove (MID, AIK) 12</td>
+<td id="T_8fe0d_row7_col21" class="data row7 col21">Taonsa (MID, Västerås SK) 15</td>
+<td id="T_8fe0d_row7_col22" class="data row7 col22">Hove (MID, AIK) 11</td>
+<td id="T_8fe0d_row7_col23" class="data row7 col23">Kouame (MID, AIK) 9</td>
+<td id="T_8fe0d_row7_col24" class="data row7 col24">Rygaard (MID, BK Häcken) (C) 28</td>
+<td id="T_8fe0d_row7_col25" class="data row7 col25">Hegland (MID, Djurgården) (V) 9</td>
+<td id="T_8fe0d_row7_col26" class="data row7 col26">Bjerkebo (MID, IK Sirius) (C) 26</td>
+<td id="T_8fe0d_row7_col27" class="data row7 col27">Rygaard (MID, BK Häcken) 10</td>
+<td id="T_8fe0d_row7_col28" class="data row7 col28">Sana (MID, Örgryte IS) 11</td>
+<td id="T_8fe0d_row7_col29" class="data row7 col29">Gustafsson (MID, Kalmar FF) 14</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row8_col0" class="data row8 col0">Yohanna (MID, AIK) 11</td>
-<td id="T_2c34e_row8_col1" class="data row8 col1">Yohanna (MID, AIK) 6</td>
-<td id="T_2c34e_row8_col2" class="data row8 col2">Magnusson (MID, IF Elfsborg) (V) 10</td>
-<td id="T_2c34e_row8_col3" class="data row8 col3">Magnusson (MID, IF Elfsborg) (V) 6</td>
-<td id="T_2c34e_row8_col4" class="data row8 col4">Lushaku (MID, Västerås SK) 12</td>
-<td id="T_2c34e_row8_col5" class="data row8 col5">Hegland (MID, Djurgården) (C) 28</td>
-<td id="T_2c34e_row8_col6" class="data row8 col6">Sagoe Jr (MID, Kalmar FF) 10</td>
-<td id="T_2c34e_row8_col7" class="data row8 col7">Milovanovic (MID, GAIS) 12</td>
-<td id="T_2c34e_row8_col8" class="data row8 col8">Ascone (MID, Halmstads BK) 10</td>
-<td id="T_2c34e_row8_col9" class="data row8 col9">Taonsa (MID, Västerås SK) 12</td>
-<td id="T_2c34e_row8_col10" class="data row8 col10">Taonsa (MID, Västerås SK) (V) 13</td>
-<td id="T_2c34e_row8_col11" class="data row8 col11">Parker-Price (MID, Örgryte IS) 10</td>
-<td id="T_2c34e_row8_col12" class="data row8 col12">Bjerkebo (MID, IK Sirius) 8</td>
-<td id="T_2c34e_row8_col13" class="data row8 col13">Sagoe Jr (MID, Kalmar FF) 9</td>
-<td id="T_2c34e_row8_col14" class="data row8 col14">Parker-Price (MID, Örgryte IS) (V) 12</td>
-<td id="T_2c34e_row8_col15" class="data row8 col15">Kamara (MID, IF Elfsborg) 7</td>
-<td id="T_2c34e_row8_col16" class="data row8 col16">Hansen (MID, BP) 11</td>
-<td id="T_2c34e_row8_col17" class="data row8 col17">Hansen (MID, BP) 10</td>
-<td id="T_2c34e_row8_col18" class="data row8 col18">Hegland (MID, Djurgården) 16</td>
-<td id="T_2c34e_row8_col19" class="data row8 col19">Hegland (MID, Djurgården) 9</td>
-<td id="T_2c34e_row8_col20" class="data row8 col20">Magnusson (MID, Västerås SK) 10</td>
-<td id="T_2c34e_row8_col21" class="data row8 col21">Taonsa (MID, Västerås SK) 15</td>
+<th id="T_8fe0d_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row8_col0" class="data row8 col0">Magnusson (MID, IF Elfsborg) 9</td>
+<td id="T_8fe0d_row8_col1" class="data row8 col1">Yohanna (MID, AIK) 6</td>
+<td id="T_8fe0d_row8_col2" class="data row8 col2">Magnusson (MID, IF Elfsborg) 10</td>
+<td id="T_8fe0d_row8_col3" class="data row8 col3">Magnusson (MID, IF Elfsborg) 6</td>
+<td id="T_8fe0d_row8_col4" class="data row8 col4">Lushaku (MID, Västerås SK) 12</td>
+<td id="T_8fe0d_row8_col5" class="data row8 col5">Hegland (MID, Djurgården) (C) 28</td>
+<td id="T_8fe0d_row8_col6" class="data row8 col6">Sagoe Jr (MID, Kalmar FF) 10</td>
+<td id="T_8fe0d_row8_col7" class="data row8 col7">Milovanovic (MID, GAIS) 12</td>
+<td id="T_8fe0d_row8_col8" class="data row8 col8">Ascone (MID, Halmstads BK) 10</td>
+<td id="T_8fe0d_row8_col9" class="data row8 col9">Taonsa (MID, Västerås SK) 12</td>
+<td id="T_8fe0d_row8_col10" class="data row8 col10">Samuelsen (MID, Mjällby AIF) 15</td>
+<td id="T_8fe0d_row8_col11" class="data row8 col11">Hegland (MID, Djurgården) (C) 30</td>
+<td id="T_8fe0d_row8_col12" class="data row8 col12">Madjed (MID, Hammarby) 14</td>
+<td id="T_8fe0d_row8_col13" class="data row8 col13">Sagoe Jr (MID, Kalmar FF) 9</td>
+<td id="T_8fe0d_row8_col14" class="data row8 col14">Parker-Price (MID, Örgryte IS) 12</td>
+<td id="T_8fe0d_row8_col15" class="data row8 col15">Kamara (MID, IF Elfsborg) 7</td>
+<td id="T_8fe0d_row8_col16" class="data row8 col16">Hansen (MID, BP) (V) 11</td>
+<td id="T_8fe0d_row8_col17" class="data row8 col17">Hansen (MID, BP) 10</td>
+<td id="T_8fe0d_row8_col18" class="data row8 col18">Hegland (MID, Djurgården) 16</td>
+<td id="T_8fe0d_row8_col19" class="data row8 col19">Hegland (MID, Djurgården) 9</td>
+<td id="T_8fe0d_row8_col20" class="data row8 col20">Magnusson (MID, Västerås SK) 10</td>
+<td id="T_8fe0d_row8_col21" class="data row8 col21">Magnusson (MID, Västerås SK) 11</td>
+<td id="T_8fe0d_row8_col22" class="data row8 col22">Kurochkin (MID, BP) 11</td>
+<td id="T_8fe0d_row8_col23" class="data row8 col23">Taonsa (MID, Västerås SK) (V) 10</td>
+<td id="T_8fe0d_row8_col24" class="data row8 col24">Hegland (MID, Djurgården) 11</td>
+<td id="T_8fe0d_row8_col25" class="data row8 col25">Kouame (MID, AIK) 10</td>
+<td id="T_8fe0d_row8_col26" class="data row8 col26">Rygaard (MID, BK Häcken) 4</td>
+<td id="T_8fe0d_row8_col27" class="data row8 col27">Kouame (MID, AIK) 7</td>
+<td id="T_8fe0d_row8_col28" class="data row8 col28">Taonsa (MID, Västerås SK) 6</td>
+<td id="T_8fe0d_row8_col29" class="data row8 col29">Hansen (MID, BP) 11</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row9" class="row_heading level0 row9" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row9_col0" class="data row9 col0">Hansen (MID, BP) 6</td>
-<td id="T_2c34e_row9_col1" class="data row9 col1">Hansen (MID, BP) (V) 9</td>
-<td id="T_2c34e_row9_col2" class="data row9 col2">Hove (MID, AIK) 9</td>
-<td id="T_2c34e_row9_col3" class="data row9 col3">Hove (MID, AIK) 7</td>
-<td id="T_2c34e_row9_col4" class="data row9 col4">Botheim (FWD, Malmö FF) 8</td>
-<td id="T_2c34e_row9_col5" class="data row9 col5">Sagoe Jr (MID, Kalmar FF) 10</td>
-<td id="T_2c34e_row9_col6" class="data row9 col6">Botheim (FWD, Malmö FF) 7</td>
-<td id="T_2c34e_row9_col7" class="data row9 col7">Botheim (FWD, Malmö FF) 6</td>
-<td id="T_2c34e_row9_col8" class="data row9 col8">Hansen (MID, BP) 10</td>
-<td id="T_2c34e_row9_col9" class="data row9 col9">Botheim (FWD, Malmö FF) (V) 36</td>
-<td id="T_2c34e_row9_col10" class="data row9 col10">Botheim (FWD, Malmö FF) 8</td>
-<td id="T_2c34e_row9_col11" class="data row9 col11">Botheim (FWD, Malmö FF) 15</td>
-<td id="T_2c34e_row9_col12" class="data row9 col12">Sagoe Jr (MID, Kalmar FF) 7</td>
-<td id="T_2c34e_row9_col13" class="data row9 col13">Taonsa (MID, Västerås SK) (C) 32</td>
-<td id="T_2c34e_row9_col14" class="data row9 col14">Lien (FWD, Djurgården) (C) 42</td>
-<td id="T_2c34e_row9_col15" class="data row9 col15">Vukojevic (FWD, Degerfors IF) 13</td>
-<td id="T_2c34e_row9_col16" class="data row9 col16">Kamara (MID, IF Elfsborg) (C) 36</td>
-<td id="T_2c34e_row9_col17" class="data row9 col17">Kamara (MID, IF Elfsborg) 6</td>
-<td id="T_2c34e_row9_col18" class="data row9 col18">Åslund (MID, Djurgården) 12</td>
-<td id="T_2c34e_row9_col19" class="data row9 col19">Kamara (MID, IF Elfsborg) (V) 7</td>
-<td id="T_2c34e_row9_col20" class="data row9 col20">Kamara (MID, IF Elfsborg) 10</td>
-<td id="T_2c34e_row9_col21" class="data row9 col21">Magnusson (MID, Västerås SK) (V) 11</td>
+<th id="T_8fe0d_level0_row9" class="row_heading level0 row9" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row9_col0" class="data row9 col0">Yohanna (MID, AIK) 11</td>
+<td id="T_8fe0d_row9_col1" class="data row9 col1">Hansen (MID, BP) 9</td>
+<td id="T_8fe0d_row9_col2" class="data row9 col2">Hove (MID, AIK) 9</td>
+<td id="T_8fe0d_row9_col3" class="data row9 col3">Hove (MID, AIK) 7</td>
+<td id="T_8fe0d_row9_col4" class="data row9 col4">Botheim (FWD, Malmö FF) 8</td>
+<td id="T_8fe0d_row9_col5" class="data row9 col5">Sagoe Jr (MID, Kalmar FF) 10</td>
+<td id="T_8fe0d_row9_col6" class="data row9 col6">Botheim (FWD, Malmö FF) 7</td>
+<td id="T_8fe0d_row9_col7" class="data row9 col7">Botheim (FWD, Malmö FF) 6</td>
+<td id="T_8fe0d_row9_col8" class="data row9 col8">Hansen (MID, BP) 10</td>
+<td id="T_8fe0d_row9_col9" class="data row9 col9">Botheim (FWD, Malmö FF) (V) 36</td>
+<td id="T_8fe0d_row9_col10" class="data row9 col10">Taonsa (MID, Västerås SK) 13</td>
+<td id="T_8fe0d_row9_col11" class="data row9 col11">Botheim (FWD, Malmö FF) 15</td>
+<td id="T_8fe0d_row9_col12" class="data row9 col12">Sagoe Jr (MID, Kalmar FF) 7</td>
+<td id="T_8fe0d_row9_col13" class="data row9 col13">Taonsa (MID, Västerås SK) (C) 32</td>
+<td id="T_8fe0d_row9_col14" class="data row9 col14">Lien (FWD, Djurgården) (C) 42</td>
+<td id="T_8fe0d_row9_col15" class="data row9 col15">Vukojevic (FWD, Degerfors IF) 13</td>
+<td id="T_8fe0d_row9_col16" class="data row9 col16">Kamara (MID, IF Elfsborg) (C) 36</td>
+<td id="T_8fe0d_row9_col17" class="data row9 col17">Kamara (MID, IF Elfsborg) 6</td>
+<td id="T_8fe0d_row9_col18" class="data row9 col18">Åslund (MID, Djurgården) 12</td>
+<td id="T_8fe0d_row9_col19" class="data row9 col19">Kamara (MID, IF Elfsborg) 7</td>
+<td id="T_8fe0d_row9_col20" class="data row9 col20">Kamara (MID, IF Elfsborg) 10</td>
+<td id="T_8fe0d_row9_col21" class="data row9 col21">Vasic (FWD, GAIS) (V) 12</td>
+<td id="T_8fe0d_row9_col22" class="data row9 col22">Östman (FWD, IF Elfsborg) (C) 32</td>
+<td id="T_8fe0d_row9_col23" class="data row9 col23">Tyrén (FWD, Kalmar FF) 11</td>
+<td id="T_8fe0d_row9_col24" class="data row9 col24">Kouame (MID, AIK) 7</td>
+<td id="T_8fe0d_row9_col25" class="data row9 col25">Kjær (MID, Mjällby AIF) 10</td>
+<td id="T_8fe0d_row9_col26" class="data row9 col26">Kouame (MID, AIK) 8</td>
+<td id="T_8fe0d_row9_col27" class="data row9 col27">Lundgren (MID, GAIS) 7</td>
+<td id="T_8fe0d_row9_col28" class="data row9 col28">Lundgren (MID, GAIS) 12</td>
+<td id="T_8fe0d_row9_col29" class="data row9 col29">Sana (MID, Örgryte IS) 13</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row10" class="row_heading level0 row10" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row10_col0" class="data row10 col0">Abraham (FWD, Hammarby) (C) 36</td>
-<td id="T_2c34e_row10_col1" class="data row10 col1">Lien (FWD, Djurgården) 11</td>
-<td id="T_2c34e_row10_col2" class="data row10 col2">Vasic (FWD, Hammarby) 16</td>
-<td id="T_2c34e_row10_col3" class="data row10 col3">Svanbäck (FWD, BK Häcken) 11</td>
-<td id="T_2c34e_row10_col4" class="data row10 col4">Lindgren (FWD, BK Häcken) 7</td>
-<td id="T_2c34e_row10_col5" class="data row10 col5">Milovanovic (MID, GAIS) 11</td>
-<td id="T_2c34e_row10_col6" class="data row10 col6">Östman (FWD, IF Elfsborg) 12</td>
-<td id="T_2c34e_row10_col7" class="data row10 col7">Ure (FWD, IK Sirius) 12</td>
-<td id="T_2c34e_row10_col8" class="data row10 col8">Botheim (FWD, Malmö FF) 7</td>
-<td id="T_2c34e_row10_col9" class="data row10 col9">Ure (FWD, IK Sirius) 16</td>
-<td id="T_2c34e_row10_col10" class="data row10 col10">Ure (FWD, IK Sirius) (C) 44</td>
-<td id="T_2c34e_row10_col11" class="data row10 col11">Ure (FWD, IK Sirius) (V) 8</td>
-<td id="T_2c34e_row10_col12" class="data row10 col12">Ure (FWD, IK Sirius) (V) 14</td>
-<td id="T_2c34e_row10_col13" class="data row10 col13">Ure (FWD, IK Sirius) (V) 9</td>
-<td id="T_2c34e_row10_col14" class="data row10 col14">Christoffersson (FWD, Örgryte IS) 18</td>
-<td id="T_2c34e_row10_col15" class="data row10 col15">Larsson (FWD, IFK Göteborg) 9</td>
-<td id="T_2c34e_row10_col16" class="data row10 col16">Vukojevic (FWD, Degerfors IF) 13</td>
-<td id="T_2c34e_row10_col17" class="data row10 col17">Lindgren (FWD, BK Häcken) 11</td>
-<td id="T_2c34e_row10_col18" class="data row10 col18">Niklasson Petrovic (MID, GAIS) 13</td>
-<td id="T_2c34e_row10_col19" class="data row10 col19">Vukojevic (FWD, Degerfors IF) 6</td>
-<td id="T_2c34e_row10_col20" class="data row10 col20">Bergström (FWD, Mjällby AIF) (C) 28</td>
-<td id="T_2c34e_row10_col21" class="data row10 col21">Vasic (FWD, GAIS) 12</td>
+<th id="T_8fe0d_level0_row10" class="row_heading level0 row10" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row10_col0" class="data row10 col0">Hansen (MID, BP) 6</td>
+<td id="T_8fe0d_row10_col1" class="data row10 col1">Lien (FWD, Djurgården) 11</td>
+<td id="T_8fe0d_row10_col2" class="data row10 col2">Vasic (FWD, Hammarby) 16</td>
+<td id="T_8fe0d_row10_col3" class="data row10 col3">Svanbäck (FWD, BK Häcken) 11</td>
+<td id="T_8fe0d_row10_col4" class="data row10 col4">Lindgren (FWD, BK Häcken) 7</td>
+<td id="T_8fe0d_row10_col5" class="data row10 col5">Milovanovic (MID, GAIS) 11</td>
+<td id="T_8fe0d_row10_col6" class="data row10 col6">Östman (FWD, IF Elfsborg) (V) 12</td>
+<td id="T_8fe0d_row10_col7" class="data row10 col7">Ure (FWD, IK Sirius) 12</td>
+<td id="T_8fe0d_row10_col8" class="data row10 col8">Botheim (FWD, Malmö FF) 7</td>
+<td id="T_8fe0d_row10_col9" class="data row10 col9">Ure (FWD, IK Sirius) 16</td>
+<td id="T_8fe0d_row10_col10" class="data row10 col10">Botheim (FWD, Malmö FF) 8</td>
+<td id="T_8fe0d_row10_col11" class="data row10 col11">Ure (FWD, IK Sirius) (V) 8</td>
+<td id="T_8fe0d_row10_col12" class="data row10 col12">Ure (FWD, IK Sirius) (C) 28</td>
+<td id="T_8fe0d_row10_col13" class="data row10 col13">Ure (FWD, IK Sirius) 9</td>
+<td id="T_8fe0d_row10_col14" class="data row10 col14">Christoffersson (FWD, Örgryte IS) 18</td>
+<td id="T_8fe0d_row10_col15" class="data row10 col15">Larsson (FWD, IFK Göteborg) 9</td>
+<td id="T_8fe0d_row10_col16" class="data row10 col16">Vukojevic (FWD, Degerfors IF) 13</td>
+<td id="T_8fe0d_row10_col17" class="data row10 col17">Lindgren (FWD, BK Häcken) 11</td>
+<td id="T_8fe0d_row10_col18" class="data row10 col18">Niklasson Petrovic (MID, GAIS) 13</td>
+<td id="T_8fe0d_row10_col19" class="data row10 col19">Vukojevic (FWD, Degerfors IF) 6</td>
+<td id="T_8fe0d_row10_col20" class="data row10 col20">Bergström (FWD, Mjällby AIF) (C) 28</td>
+<td id="T_8fe0d_row10_col21" class="data row10 col21">Svanbäck (FWD, BK Häcken) 11</td>
+<td id="T_8fe0d_row10_col22" class="data row10 col22">Svanbäck (FWD, BK Häcken) 10</td>
+<td id="T_8fe0d_row10_col23" class="data row10 col23">Simmelhack (FWD, IFK Göteborg) 11</td>
+<td id="T_8fe0d_row10_col24" class="data row10 col24">Odefalk (MID, BP) 14</td>
+<td id="T_8fe0d_row10_col25" class="data row10 col25">Taonsa (MID, Västerås SK) 12</td>
+<td id="T_8fe0d_row10_col26" class="data row10 col26">Taonsa (MID, Västerås SK) 7</td>
+<td id="T_8fe0d_row10_col27" class="data row10 col27">Abraham (FWD, Hammarby) (C) 34</td>
+<td id="T_8fe0d_row10_col28" class="data row10 col28">Abraham (FWD, Hammarby) (C) 28</td>
+<td id="T_8fe0d_row10_col29" class="data row10 col29">Taonsa (MID, Västerås SK) 9</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row11" class="row_heading level0 row11" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row11_col0" class="data row11 col0">Silverholt (FWD, IF Elfsborg) 8</td>
-<td id="T_2c34e_row11_col1" class="data row11 col1">Ladefoged (FWD, Västerås SK) 12</td>
-<td id="T_2c34e_row11_col2" class="data row11 col2">Bergström (FWD, Mjällby AIF) 7</td>
-<td id="T_2c34e_row11_col3" class="data row11 col3">Ladefoged (FWD, Västerås SK) (C) 32</td>
-<td id="T_2c34e_row11_col4" class="data row11 col4">Bergström (FWD, Mjällby AIF) 8</td>
-<td id="T_2c34e_row11_col5" class="data row11 col5">Bergström (FWD, Mjällby AIF) 13</td>
-<td id="T_2c34e_row11_col6" class="data row11 col6">Lindgren (FWD, BK Häcken) 13</td>
-<td id="T_2c34e_row11_col7" class="data row11 col7">Östman (FWD, IF Elfsborg) 9</td>
-<td id="T_2c34e_row11_col8" class="data row11 col8">Östman (FWD, IF Elfsborg) (V) 7</td>
-<td id="T_2c34e_row11_col9" class="data row11 col9">Faraj (FWD, Halmstads BK) 12</td>
-<td id="T_2c34e_row11_col10" class="data row11 col10">Lien (FWD, Djurgården) 15</td>
-<td id="T_2c34e_row11_col11" class="data row11 col11">Christoffersson (FWD, Örgryte IS) 13</td>
-<td id="T_2c34e_row11_col12" class="data row11 col12">Lindgren (FWD, BK Häcken) 13</td>
-<td id="T_2c34e_row11_col13" class="data row11 col13">Larsson (FWD, IFK Göteborg) 7</td>
-<td id="T_2c34e_row11_col14" class="data row11 col14">Larsson (FWD, IFK Göteborg) 9</td>
-<td id="T_2c34e_row11_col15" class="data row11 col15">Carlstrand (FWD, AIK) (C) 34</td>
-<td id="T_2c34e_row11_col16" class="data row11 col16">Carlstrand (FWD, AIK) 12</td>
-<td id="T_2c34e_row11_col17" class="data row11 col17">Larsson (FWD, IFK Göteborg) 9</td>
-<td id="T_2c34e_row11_col18" class="data row11 col18">Lien (FWD, Djurgården) (C) 42</td>
-<td id="T_2c34e_row11_col19" class="data row11 col19">Larsson (FWD, IFK Göteborg) (C) 30</td>
-<td id="T_2c34e_row11_col20" class="data row11 col20">Larsson (FWD, IFK Göteborg) 9</td>
-<td id="T_2c34e_row11_col21" class="data row11 col21">Lindgren (FWD, BK Häcken) (C) 36</td>
+<th id="T_8fe0d_level0_row11" class="row_heading level0 row11" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row11_col0" class="data row11 col0">Abraham (FWD, Hammarby) (C) 36</td>
+<td id="T_8fe0d_row11_col1" class="data row11 col1">Ladefoged (FWD, Västerås SK) 12</td>
+<td id="T_8fe0d_row11_col2" class="data row11 col2">Bergström (FWD, Mjällby AIF) 7</td>
+<td id="T_8fe0d_row11_col3" class="data row11 col3">Ladefoged (FWD, Västerås SK) (C) 32</td>
+<td id="T_8fe0d_row11_col4" class="data row11 col4">Bergström (FWD, Mjällby AIF) 8</td>
+<td id="T_8fe0d_row11_col5" class="data row11 col5">Bergström (FWD, Mjällby AIF) (V) 13</td>
+<td id="T_8fe0d_row11_col6" class="data row11 col6">Lindgren (FWD, BK Häcken) 13</td>
+<td id="T_8fe0d_row11_col7" class="data row11 col7">Östman (FWD, IF Elfsborg) 9</td>
+<td id="T_8fe0d_row11_col8" class="data row11 col8">Östman (FWD, IF Elfsborg) 7</td>
+<td id="T_8fe0d_row11_col9" class="data row11 col9">Christoffersson (FWD, Örgryte IS) 12</td>
+<td id="T_8fe0d_row11_col10" class="data row11 col10">Ure (FWD, IK Sirius) (C) 44</td>
+<td id="T_8fe0d_row11_col11" class="data row11 col11">Christoffersson (FWD, Örgryte IS) 13</td>
+<td id="T_8fe0d_row11_col12" class="data row11 col12">Lindgren (FWD, BK Häcken) 13</td>
+<td id="T_8fe0d_row11_col13" class="data row11 col13">Larsson (FWD, IFK Göteborg) 7</td>
+<td id="T_8fe0d_row11_col14" class="data row11 col14">Larsson (FWD, IFK Göteborg) 9</td>
+<td id="T_8fe0d_row11_col15" class="data row11 col15">Carlstrand (FWD, AIK) (C) 34</td>
+<td id="T_8fe0d_row11_col16" class="data row11 col16">Carlstrand (FWD, AIK) 12</td>
+<td id="T_8fe0d_row11_col17" class="data row11 col17">Larsson (FWD, IFK Göteborg) 9</td>
+<td id="T_8fe0d_row11_col18" class="data row11 col18">Lien (FWD, Djurgården) (C) 42</td>
+<td id="T_8fe0d_row11_col19" class="data row11 col19">Larsson (FWD, IFK Göteborg) (C) 30</td>
+<td id="T_8fe0d_row11_col20" class="data row11 col20">Larsson (FWD, IFK Göteborg) 9</td>
+<td id="T_8fe0d_row11_col21" class="data row11 col21">Lindgren (FWD, BK Häcken) (C) 36</td>
+<td id="T_8fe0d_row11_col22" class="data row11 col22">Sever (FWD, BP) 15</td>
+<td id="T_8fe0d_row11_col23" class="data row11 col23">Ekblom (FWD, Örgryte IS) 12</td>
+<td id="T_8fe0d_row11_col24" class="data row11 col24">Ekblom (FWD, Örgryte IS) 7</td>
+<td id="T_8fe0d_row11_col25" class="data row11 col25">Abraham (FWD, Hammarby) 7</td>
+<td id="T_8fe0d_row11_col26" class="data row11 col26">Östman (FWD, IF Elfsborg) 8</td>
+<td id="T_8fe0d_row11_col27" class="data row11 col27">Östman (FWD, IF Elfsborg) (V) 7</td>
+<td id="T_8fe0d_row11_col28" class="data row11 col28">Tyrén (FWD, Kalmar FF) 7</td>
+<td id="T_8fe0d_row11_col29" class="data row11 col29">Tyrén (FWD, Kalmar FF) (C) 38</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row12" class="row_heading level0 row12" data-quarto-table-cell-role="th">Bench</th>
-<td id="T_2c34e_row12_col0" class="data row12 col0">Gustafsson (GK, Örgryte IS) (4)</td>
-<td id="T_2c34e_row12_col1" class="data row12 col1">Rinne (GK, Djurgården) (2)</td>
-<td id="T_2c34e_row12_col2" class="data row12 col2">Rönning (GK, Halmstads BK) (3)</td>
-<td id="T_2c34e_row12_col3" class="data row12 col3">Rönning (GK, Halmstads BK) (3)</td>
-<td id="T_2c34e_row12_col4" class="data row12 col4">Rönning (GK, Halmstads BK) (0)</td>
-<td id="T_2c34e_row12_col5" class="data row12 col5">Rönning (GK, Halmstads BK) (1)</td>
-<td id="T_2c34e_row12_col6" class="data row12 col6">Rönning (GK, Halmstads BK) (3)</td>
-<td id="T_2c34e_row12_col7" class="data row12 col7">Rönning (GK, Halmstads BK) (2)</td>
-<td id="T_2c34e_row12_col8" class="data row12 col8">Krasniqi (GK, GAIS) (3)</td>
-<td id="T_2c34e_row12_col9" class="data row12 col9">Rönning (GK, Halmstads BK) (0)</td>
-<td id="T_2c34e_row12_col10" class="data row12 col10">Krasniqi (GK, GAIS) (2)</td>
-<td id="T_2c34e_row12_col11" class="data row12 col11">Rönning (GK, Halmstads BK) (3)</td>
-<td id="T_2c34e_row12_col12" class="data row12 col12">Krasniqi (GK, GAIS) (2)</td>
-<td id="T_2c34e_row12_col13" class="data row12 col13">Krasniqi (GK, GAIS) (3)</td>
-<td id="T_2c34e_row12_col14" class="data row12 col14">Krasniqi (GK, GAIS) (0)</td>
-<td id="T_2c34e_row12_col15" class="data row12 col15">Igonen (GK, Degerfors IF) (3)</td>
-<td id="T_2c34e_row12_col16" class="data row12 col16">Jäger (GK, Västerås SK) (2)</td>
-<td id="T_2c34e_row12_col17" class="data row12 col17">Igonen (GK, Degerfors IF) (2)</td>
-<td id="T_2c34e_row12_col18" class="data row12 col18">Nilsson (GK, Örgryte IS) (0)</td>
-<td id="T_2c34e_row12_col19" class="data row12 col19">Jäger (GK, Västerås SK) (4)</td>
-<td id="T_2c34e_row12_col20" class="data row12 col20">Jäger (GK, Västerås SK) (4)</td>
-<td id="T_2c34e_row12_col21" class="data row12 col21">Celic (GK, IK Sirius) (2)</td>
+<th id="T_8fe0d_level0_row12" class="row_heading level0 row12" data-quarto-table-cell-role="th">Bench</th>
+<td id="T_8fe0d_row12_col0" class="data row12 col0">Gustafsson (GK, Örgryte IS) (4)</td>
+<td id="T_8fe0d_row12_col1" class="data row12 col1">Hahn (GK, Hammarby) (2)</td>
+<td id="T_8fe0d_row12_col2" class="data row12 col2">Rönning (GK, Halmstads BK) (3)</td>
+<td id="T_8fe0d_row12_col3" class="data row12 col3">Rönning (GK, Halmstads BK) (3)</td>
+<td id="T_8fe0d_row12_col4" class="data row12 col4">Rönning (GK, Halmstads BK) (0)</td>
+<td id="T_8fe0d_row12_col5" class="data row12 col5">Rönning (GK, Halmstads BK) (1)</td>
+<td id="T_8fe0d_row12_col6" class="data row12 col6">Rönning (GK, Halmstads BK) (3)</td>
+<td id="T_8fe0d_row12_col7" class="data row12 col7">Rönning (GK, Halmstads BK) (2)</td>
+<td id="T_8fe0d_row12_col8" class="data row12 col8">Krasniqi (GK, GAIS) (3)</td>
+<td id="T_8fe0d_row12_col9" class="data row12 col9">Rönning (GK, Halmstads BK) (0)</td>
+<td id="T_8fe0d_row12_col10" class="data row12 col10">Krasniqi (GK, GAIS) (2)</td>
+<td id="T_8fe0d_row12_col11" class="data row12 col11">Rönning (GK, Halmstads BK) (3)</td>
+<td id="T_8fe0d_row12_col12" class="data row12 col12">Krasniqi (GK, GAIS) (2)</td>
+<td id="T_8fe0d_row12_col13" class="data row12 col13">Krasniqi (GK, GAIS) (3)</td>
+<td id="T_8fe0d_row12_col14" class="data row12 col14">Krasniqi (GK, GAIS) (0)</td>
+<td id="T_8fe0d_row12_col15" class="data row12 col15">Rinne (GK, Djurgården) (2)</td>
+<td id="T_8fe0d_row12_col16" class="data row12 col16">Rinne (GK, Djurgården) (0)</td>
+<td id="T_8fe0d_row12_col17" class="data row12 col17">Igonen (GK, Degerfors IF) (2)</td>
+<td id="T_8fe0d_row12_col18" class="data row12 col18">Jakobsson (GK, Degerfors IF) (0)</td>
+<td id="T_8fe0d_row12_col19" class="data row12 col19">Rinne (GK, Djurgården) (8)</td>
+<td id="T_8fe0d_row12_col20" class="data row12 col20">Igonen (GK, Degerfors IF) (4)</td>
+<td id="T_8fe0d_row12_col21" class="data row12 col21">Rinne (GK, Djurgården) (1)</td>
+<td id="T_8fe0d_row12_col22" class="data row12 col22">Igonen (GK, Degerfors IF) (4)</td>
+<td id="T_8fe0d_row12_col23" class="data row12 col23">Igonen (GK, Degerfors IF) (3)</td>
+<td id="T_8fe0d_row12_col24" class="data row12 col24">Igonen (GK, Degerfors IF) (1)</td>
+<td id="T_8fe0d_row12_col25" class="data row12 col25">Igonen (GK, Degerfors IF) (2)</td>
+<td id="T_8fe0d_row12_col26" class="data row12 col26">Igonen (GK, Degerfors IF) (3)</td>
+<td id="T_8fe0d_row12_col27" class="data row12 col27">Igonen (GK, Degerfors IF) (2)</td>
+<td id="T_8fe0d_row12_col28" class="data row12 col28">Rahm (GK, Örgryte IS) (3)</td>
+<td id="T_8fe0d_row12_col29" class="data row12 col29">Igonen (GK, Degerfors IF) (3)</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row13" class="row_heading level0 row13" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row13_col0" class="data row13 col0">Sundgren (DEF, Degerfors IF) (2)</td>
-<td id="T_2c34e_row13_col1" class="data row13 col1">Besara (MID, Hammarby) (2)</td>
-<td id="T_2c34e_row13_col2" class="data row13 col2">Soumah (DEF, IK Sirius) (4)</td>
-<td id="T_2c34e_row13_col3" class="data row13 col3">Bonde (DEF, Västerås SK) (0)</td>
-<td id="T_2c34e_row13_col4" class="data row13 col4">Skoglund (DEF, Hammarby) (3)</td>
-<td id="T_2c34e_row13_col5" class="data row13 col5">Soumah (DEF, IK Sirius) (3)</td>
-<td id="T_2c34e_row13_col6" class="data row13 col6">Barslund (DEF, BP) (3)</td>
-<td id="T_2c34e_row13_col7" class="data row13 col7">Ekström (DEF, IK Sirius) (1)</td>
-<td id="T_2c34e_row13_col8" class="data row13 col8">Baggesen (DEF, Västerås SK) (2)</td>
-<td id="T_2c34e_row13_col9" class="data row13 col9">Jansson (DEF, Kalmar FF) (1)</td>
-<td id="T_2c34e_row13_col10" class="data row13 col10">Krusnell (DEF, IK Sirius) (2)</td>
-<td id="T_2c34e_row13_col11" class="data row13 col11">Keita (DEF, Kalmar FF) (0)</td>
-<td id="T_2c34e_row13_col12" class="data row13 col12">Keita (DEF, Kalmar FF) (1)</td>
-<td id="T_2c34e_row13_col13" class="data row13 col13">Johansson (DEF, Djurgården) (1)</td>
-<td id="T_2c34e_row13_col14" class="data row13 col14">Bergquist (DEF, AIK) (2)</td>
-<td id="T_2c34e_row13_col15" class="data row13 col15">Winther (DEF, Hammarby) (0)</td>
-<td id="T_2c34e_row13_col16" class="data row13 col16">Zandén (DEF, BP) (3)</td>
-<td id="T_2c34e_row13_col17" class="data row13 col17">Diatara (DEF, Degerfors IF) (2)</td>
-<td id="T_2c34e_row13_col18" class="data row13 col18">Andersson (MID, Kalmar FF) (0)</td>
-<td id="T_2c34e_row13_col19" class="data row13 col19">Winther (DEF, Hammarby) (3)</td>
-<td id="T_2c34e_row13_col20" class="data row13 col20">Helander (DEF, BK Häcken) (4)</td>
-<td id="T_2c34e_row13_col21" class="data row13 col21">Johansson (DEF, Djurgården) (1)</td>
+<th id="T_8fe0d_level0_row13" class="row_heading level0 row13" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row13_col0" class="data row13 col0">Ohlsson (DEF, Degerfors IF) (0)</td>
+<td id="T_8fe0d_row13_col1" class="data row13 col1">Olsson (MID, IF Elfsborg) (2)</td>
+<td id="T_8fe0d_row13_col2" class="data row13 col2">Soumah (DEF, IK Sirius) (4)</td>
+<td id="T_8fe0d_row13_col3" class="data row13 col3">Anker (DEF, IK Sirius) (1)</td>
+<td id="T_8fe0d_row13_col4" class="data row13 col4">Skoglund (DEF, Hammarby) (3)</td>
+<td id="T_8fe0d_row13_col5" class="data row13 col5">Soumah (DEF, IK Sirius) (3)</td>
+<td id="T_8fe0d_row13_col6" class="data row13 col6">Barslund (DEF, BP) (3)</td>
+<td id="T_8fe0d_row13_col7" class="data row13 col7">Ekström (DEF, IK Sirius) (1)</td>
+<td id="T_8fe0d_row13_col8" class="data row13 col8">Baggesen (DEF, Västerås SK) (2)</td>
+<td id="T_8fe0d_row13_col9" class="data row13 col9">Jansson (DEF, Kalmar FF) (1)</td>
+<td id="T_8fe0d_row13_col10" class="data row13 col10">Krusnell (DEF, IK Sirius) (2)</td>
+<td id="T_8fe0d_row13_col11" class="data row13 col11">Winther (DEF, Hammarby) (6)</td>
+<td id="T_8fe0d_row13_col12" class="data row13 col12">Hegland (MID, Djurgården) (3)</td>
+<td id="T_8fe0d_row13_col13" class="data row13 col13">Winther (DEF, Hammarby) (3)</td>
+<td id="T_8fe0d_row13_col14" class="data row13 col14">Winther (DEF, Hammarby) (0)</td>
+<td id="T_8fe0d_row13_col15" class="data row13 col15">Winther (DEF, Hammarby) (0)</td>
+<td id="T_8fe0d_row13_col16" class="data row13 col16">Anker (DEF, IK Sirius) (-1)</td>
+<td id="T_8fe0d_row13_col17" class="data row13 col17">Anker (DEF, IK Sirius) (2)</td>
+<td id="T_8fe0d_row13_col18" class="data row13 col18">Kenndal (MID, Örgryte IS) (0)</td>
+<td id="T_8fe0d_row13_col19" class="data row13 col19">Winther (DEF, Hammarby) (3)</td>
+<td id="T_8fe0d_row13_col20" class="data row13 col20">Anker (DEF, IK Sirius) (6)</td>
+<td id="T_8fe0d_row13_col21" class="data row13 col21">Anker (DEF, IK Sirius) (3)</td>
+<td id="T_8fe0d_row13_col22" class="data row13 col22">Winther (DEF, Hammarby) (3)</td>
+<td id="T_8fe0d_row13_col23" class="data row13 col23">Gregor (DEF, Halmstads BK) (2)</td>
+<td id="T_8fe0d_row13_col24" class="data row13 col24">Taonsa (MID, Västerås SK) (2)</td>
+<td id="T_8fe0d_row13_col25" class="data row13 col25">Wembangomo (DEF, BK Häcken) (5)</td>
+<td id="T_8fe0d_row13_col26" class="data row13 col26">Zandén (DEF, BP) (2)</td>
+<td id="T_8fe0d_row13_col27" class="data row13 col27">Wembangomo (DEF, BK Häcken) (2)</td>
+<td id="T_8fe0d_row13_col28" class="data row13 col28">Larsson (DEF, Kalmar FF) (2)</td>
+<td id="T_8fe0d_row13_col29" class="data row13 col29">Wembangomo (DEF, BK Häcken) (3)</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row14" class="row_heading level0 row14" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row14_col0" class="data row14 col0">Ohlsson (DEF, Degerfors IF) (0)</td>
-<td id="T_2c34e_row14_col1" class="data row14 col1">Olsson (MID, IF Elfsborg) (2)</td>
-<td id="T_2c34e_row14_col2" class="data row14 col2">Jansson (DEF, Kalmar FF) (3)</td>
-<td id="T_2c34e_row14_col3" class="data row14 col3">Lind (MID, Hammarby) (2)</td>
-<td id="T_2c34e_row14_col4" class="data row14 col4">Jansson (DEF, Kalmar FF) (3)</td>
-<td id="T_2c34e_row14_col5" class="data row14 col5">Botheim (FWD, Malmö FF) (1)</td>
-<td id="T_2c34e_row14_col6" class="data row14 col6">Lind (MID, Hammarby) (3)</td>
-<td id="T_2c34e_row14_col7" class="data row14 col7">Jansson (DEF, Kalmar FF) (3)</td>
-<td id="T_2c34e_row14_col8" class="data row14 col8">Lind (MID, Hammarby) (1)</td>
-<td id="T_2c34e_row14_col9" class="data row14 col9">Baggesen (DEF, Västerås SK) (3)</td>
-<td id="T_2c34e_row14_col10" class="data row14 col10">Baggesen (DEF, Västerås SK) (4)</td>
-<td id="T_2c34e_row14_col11" class="data row14 col11">Lind (MID, Hammarby) (3)</td>
-<td id="T_2c34e_row14_col12" class="data row14 col12">Parker-Price (MID, Örgryte IS) (5)</td>
-<td id="T_2c34e_row14_col13" class="data row14 col13">Parker-Price (MID, Örgryte IS) (3)</td>
-<td id="T_2c34e_row14_col14" class="data row14 col14">Lind (MID, Hammarby) (0)</td>
-<td id="T_2c34e_row14_col15" class="data row14 col15">Diatara (DEF, Degerfors IF) (5)</td>
-<td id="T_2c34e_row14_col16" class="data row14 col16">de Brienne (DEF, GAIS) (2)</td>
-<td id="T_2c34e_row14_col17" class="data row14 col17">de Brienne (DEF, GAIS) (1)</td>
-<td id="T_2c34e_row14_col18" class="data row14 col18">Nnamani (FWD, Kalmar FF) (1)</td>
-<td id="T_2c34e_row14_col19" class="data row14 col19">Lindberg (MID, BK Häcken) (3)</td>
-<td id="T_2c34e_row14_col20" class="data row14 col20">de Brienne (DEF, GAIS) (1)</td>
-<td id="T_2c34e_row14_col21" class="data row14 col21">Hegland (MID, Djurgården) (2)</td>
+<th id="T_8fe0d_level0_row14" class="row_heading level0 row14" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row14_col0" class="data row14 col0">Lien (FWD, Djurgården) (2)</td>
+<td id="T_8fe0d_row14_col1" class="data row14 col1">Magnusson (MID, IF Elfsborg) (2)</td>
+<td id="T_8fe0d_row14_col2" class="data row14 col2">Jansson (DEF, Kalmar FF) (3)</td>
+<td id="T_8fe0d_row14_col3" class="data row14 col3">Lind (MID, Hammarby) (2)</td>
+<td id="T_8fe0d_row14_col4" class="data row14 col4">Jansson (DEF, Kalmar FF) (3)</td>
+<td id="T_8fe0d_row14_col5" class="data row14 col5">Botheim (FWD, Malmö FF) (1)</td>
+<td id="T_8fe0d_row14_col6" class="data row14 col6">Lind (MID, Hammarby) (3)</td>
+<td id="T_8fe0d_row14_col7" class="data row14 col7">Jansson (DEF, Kalmar FF) (3)</td>
+<td id="T_8fe0d_row14_col8" class="data row14 col8">Lind (MID, Hammarby) (1)</td>
+<td id="T_8fe0d_row14_col9" class="data row14 col9">Baggesen (DEF, Västerås SK) (3)</td>
+<td id="T_8fe0d_row14_col10" class="data row14 col10">Baggesen (DEF, Västerås SK) (4)</td>
+<td id="T_8fe0d_row14_col11" class="data row14 col11">Sagoe Jr (MID, Kalmar FF) (3)</td>
+<td id="T_8fe0d_row14_col12" class="data row14 col12">Taonsa (MID, Västerås SK) (3)</td>
+<td id="T_8fe0d_row14_col13" class="data row14 col13">Yeboah (DEF, IFK Göteborg) (2)</td>
+<td id="T_8fe0d_row14_col14" class="data row14 col14">Lind (MID, Hammarby) (0)</td>
+<td id="T_8fe0d_row14_col15" class="data row14 col15">Anker (DEF, IK Sirius) (1)</td>
+<td id="T_8fe0d_row14_col16" class="data row14 col16">Zandén (DEF, BP) (3)</td>
+<td id="T_8fe0d_row14_col17" class="data row14 col17">Skuseth (DEF, Degerfors IF) (1)</td>
+<td id="T_8fe0d_row14_col18" class="data row14 col18">Nnamani (FWD, Kalmar FF) (1)</td>
+<td id="T_8fe0d_row14_col19" class="data row14 col19">Lindberg (MID, BK Häcken) (3)</td>
+<td id="T_8fe0d_row14_col20" class="data row14 col20">Rönnlöf Castegren (DEF, IK Sirius) (7)</td>
+<td id="T_8fe0d_row14_col21" class="data row14 col21">Johansson (DEF, Djurgården) (1)</td>
+<td id="T_8fe0d_row14_col22" class="data row14 col22">Rönnlöf Castegren (DEF, IK Sirius) (6)</td>
+<td id="T_8fe0d_row14_col23" class="data row14 col23">Zandén (DEF, BP) (3)</td>
+<td id="T_8fe0d_row14_col24" class="data row14 col24">Tyrén (FWD, Kalmar FF) (2)</td>
+<td id="T_8fe0d_row14_col25" class="data row14 col25">Östman (FWD, IF Elfsborg) (2)</td>
+<td id="T_8fe0d_row14_col26" class="data row14 col26">Abraham (FWD, Hammarby) (3)</td>
+<td id="T_8fe0d_row14_col27" class="data row14 col27">Taonsa (MID, Västerås SK) (3)</td>
+<td id="T_8fe0d_row14_col28" class="data row14 col28">Bonde (DEF, Västerås SK) (2)</td>
+<td id="T_8fe0d_row14_col29" class="data row14 col29">Abraham (FWD, Hammarby) (2)</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row15" class="row_heading level0 row15" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row15_col0" class="data row15 col0">Ladefoged (FWD, Västerås SK) (2)</td>
-<td id="T_2c34e_row15_col1" class="data row15 col1">Silverholt (FWD, IF Elfsborg) (2)</td>
-<td id="T_2c34e_row15_col2" class="data row15 col2">Ladefoged (FWD, Västerås SK) (2)</td>
-<td id="T_2c34e_row15_col3" class="data row15 col3">Bergström (FWD, Mjällby AIF) (2)</td>
-<td id="T_2c34e_row15_col4" class="data row15 col4">Lind (MID, Hammarby) (2)</td>
-<td id="T_2c34e_row15_col5" class="data row15 col5">Lindgren (FWD, BK Häcken) (1)</td>
-<td id="T_2c34e_row15_col6" class="data row15 col6">Milovanovic (MID, GAIS) (4)</td>
-<td id="T_2c34e_row15_col7" class="data row15 col7">Sagoe Jr (MID, Kalmar FF) (3)</td>
-<td id="T_2c34e_row15_col8" class="data row15 col8">Ure (FWD, IK Sirius) (2)</td>
-<td id="T_2c34e_row15_col9" class="data row15 col9">Sagoe Jr (MID, Kalmar FF) (5)</td>
-<td id="T_2c34e_row15_col10" class="data row15 col10">Lind (MID, Hammarby) (6)</td>
-<td id="T_2c34e_row15_col11" class="data row15 col11">Sagoe Jr (MID, Kalmar FF) (3)</td>
-<td id="T_2c34e_row15_col12" class="data row15 col12">Christoffersson (FWD, Örgryte IS) (2)</td>
-<td id="T_2c34e_row15_col13" class="data row15 col13">Christoffersson (FWD, Örgryte IS) (2)</td>
-<td id="T_2c34e_row15_col14" class="data row15 col14">Sagoe Jr (MID, Kalmar FF) (2)</td>
-<td id="T_2c34e_row15_col15" class="data row15 col15">Hansen (MID, BP) (0)</td>
-<td id="T_2c34e_row15_col16" class="data row15 col16">Larsson (FWD, IFK Göteborg) (4)</td>
-<td id="T_2c34e_row15_col17" class="data row15 col17">Vukojevic (FWD, Degerfors IF) (2)</td>
-<td id="T_2c34e_row15_col18" class="data row15 col18">Diallo (FWD, Västerås SK) (0)</td>
-<td id="T_2c34e_row15_col19" class="data row15 col19">Lindgren (FWD, BK Häcken) (3)</td>
-<td id="T_2c34e_row15_col20" class="data row15 col20">Lindgren (FWD, BK Häcken) (2)</td>
-<td id="T_2c34e_row15_col21" class="data row15 col21">Bergström (FWD, Mjällby AIF) (3)</td>
+<th id="T_8fe0d_level0_row15" class="row_heading level0 row15" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row15_col0" class="data row15 col0">Ladefoged (FWD, Västerås SK) (2)</td>
+<td id="T_8fe0d_row15_col1" class="data row15 col1">Abraham (FWD, Hammarby) (1)</td>
+<td id="T_8fe0d_row15_col2" class="data row15 col2">Ladefoged (FWD, Västerås SK) (2)</td>
+<td id="T_8fe0d_row15_col3" class="data row15 col3">Bergström (FWD, Mjällby AIF) (2)</td>
+<td id="T_8fe0d_row15_col4" class="data row15 col4">Lind (MID, Hammarby) (2)</td>
+<td id="T_8fe0d_row15_col5" class="data row15 col5">Lindgren (FWD, BK Häcken) (1)</td>
+<td id="T_8fe0d_row15_col6" class="data row15 col6">Milovanovic (MID, GAIS) (4)</td>
+<td id="T_8fe0d_row15_col7" class="data row15 col7">Sagoe Jr (MID, Kalmar FF) (3)</td>
+<td id="T_8fe0d_row15_col8" class="data row15 col8">Ure (FWD, IK Sirius) (2)</td>
+<td id="T_8fe0d_row15_col9" class="data row15 col9">Sagoe Jr (MID, Kalmar FF) (5)</td>
+<td id="T_8fe0d_row15_col10" class="data row15 col10">Christoffersson (FWD, Örgryte IS) (2)</td>
+<td id="T_8fe0d_row15_col11" class="data row15 col11">Taonsa (MID, Västerås SK) (4)</td>
+<td id="T_8fe0d_row15_col12" class="data row15 col12">Christoffersson (FWD, Örgryte IS) (2)</td>
+<td id="T_8fe0d_row15_col13" class="data row15 col13">Christoffersson (FWD, Örgryte IS) (2)</td>
+<td id="T_8fe0d_row15_col14" class="data row15 col14">Sagoe Jr (MID, Kalmar FF) (2)</td>
+<td id="T_8fe0d_row15_col15" class="data row15 col15">Hegland (MID, Djurgården) (4)</td>
+<td id="T_8fe0d_row15_col16" class="data row15 col16">Larsson (FWD, IFK Göteborg) (4)</td>
+<td id="T_8fe0d_row15_col17" class="data row15 col17">Vukojevic (FWD, Degerfors IF) (2)</td>
+<td id="T_8fe0d_row15_col18" class="data row15 col18">Arvidsson (FWD, Halmstads BK) (7)</td>
+<td id="T_8fe0d_row15_col19" class="data row15 col19">Lindgren (FWD, BK Häcken) (3)</td>
+<td id="T_8fe0d_row15_col20" class="data row15 col20">Lindgren (FWD, BK Häcken) (2)</td>
+<td id="T_8fe0d_row15_col21" class="data row15 col21">Hegland (MID, Djurgården) (2)</td>
+<td id="T_8fe0d_row15_col22" class="data row15 col22">Taonsa (MID, Västerås SK) (3)</td>
+<td id="T_8fe0d_row15_col23" class="data row15 col23">Rygaard (MID, BK Häcken) (7)</td>
+<td id="T_8fe0d_row15_col24" class="data row15 col24">Simmelhack (FWD, IFK Göteborg) (2)</td>
+<td id="T_8fe0d_row15_col25" class="data row15 col25">Tyrén (FWD, Kalmar FF) (2)</td>
+<td id="T_8fe0d_row15_col26" class="data row15 col26">Tyrén (FWD, Kalmar FF) (1)</td>
+<td id="T_8fe0d_row15_col27" class="data row15 col27">Tyrén (FWD, Kalmar FF) (4)</td>
+<td id="T_8fe0d_row15_col28" class="data row15 col28">Östman (FWD, IF Elfsborg) (3)</td>
+<td id="T_8fe0d_row15_col29" class="data row15 col29">Östman (FWD, IF Elfsborg) (2)</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row16" class="row_heading level0 row16" data-quarto-table-cell-role="th">Game week points</th>
-<td id="T_2c34e_row16_col0" class="data row16 col0">124</td>
-<td id="T_2c34e_row16_col1" class="data row16 col1">183</td>
-<td id="T_2c34e_row16_col2" class="data row16 col2">143</td>
-<td id="T_2c34e_row16_col3" class="data row16 col3">107</td>
-<td id="T_2c34e_row16_col4" class="data row16 col4">115</td>
-<td id="T_2c34e_row16_col5" class="data row16 col5">131</td>
-<td id="T_2c34e_row16_col6" class="data row16 col6">132</td>
-<td id="T_2c34e_row16_col7" class="data row16 col7">147</td>
-<td id="T_2c34e_row16_col8" class="data row16 col8">112</td>
-<td id="T_2c34e_row16_col9" class="data row16 col9">216</td>
-<td id="T_2c34e_row16_col10" class="data row16 col10">154</td>
-<td id="T_2c34e_row16_col11" class="data row16 col11">147</td>
-<td id="T_2c34e_row16_col12" class="data row16 col12">121</td>
-<td id="T_2c34e_row16_col13" class="data row16 col13">118</td>
-<td id="T_2c34e_row16_col14" class="data row16 col14">155</td>
-<td id="T_2c34e_row16_col15" class="data row16 col15">138</td>
-<td id="T_2c34e_row16_col16" class="data row16 col16">152</td>
-<td id="T_2c34e_row16_col17" class="data row16 col17">124</td>
-<td id="T_2c34e_row16_col18" class="data row16 col18">182</td>
-<td id="T_2c34e_row16_col19" class="data row16 col19">106</td>
-<td id="T_2c34e_row16_col20" class="data row16 col20">123</td>
-<td id="T_2c34e_row16_col21" class="data row16 col21">135</td>
+<th id="T_8fe0d_level0_row16" class="row_heading level0 row16" data-quarto-table-cell-role="th">Game week points</th>
+<td id="T_8fe0d_row16_col0" class="data row16 col0">124</td>
+<td id="T_8fe0d_row16_col1" class="data row16 col1">183</td>
+<td id="T_8fe0d_row16_col2" class="data row16 col2">143</td>
+<td id="T_8fe0d_row16_col3" class="data row16 col3">107</td>
+<td id="T_8fe0d_row16_col4" class="data row16 col4">115</td>
+<td id="T_8fe0d_row16_col5" class="data row16 col5">131</td>
+<td id="T_8fe0d_row16_col6" class="data row16 col6">132</td>
+<td id="T_8fe0d_row16_col7" class="data row16 col7">147</td>
+<td id="T_8fe0d_row16_col8" class="data row16 col8">112</td>
+<td id="T_8fe0d_row16_col9" class="data row16 col9">216</td>
+<td id="T_8fe0d_row16_col10" class="data row16 col10">148</td>
+<td id="T_8fe0d_row16_col11" class="data row16 col11">143</td>
+<td id="T_8fe0d_row16_col12" class="data row16 col12">123</td>
+<td id="T_8fe0d_row16_col13" class="data row16 col13">118</td>
+<td id="T_8fe0d_row16_col14" class="data row16 col14">150</td>
+<td id="T_8fe0d_row16_col15" class="data row16 col15">138</td>
+<td id="T_8fe0d_row16_col16" class="data row16 col16">150</td>
+<td id="T_8fe0d_row16_col17" class="data row16 col17">124</td>
+<td id="T_8fe0d_row16_col18" class="data row16 col18">182</td>
+<td id="T_8fe0d_row16_col19" class="data row16 col19">108</td>
+<td id="T_8fe0d_row16_col20" class="data row16 col20">121</td>
+<td id="T_8fe0d_row16_col21" class="data row16 col21">136</td>
+<td id="T_8fe0d_row16_col22" class="data row16 col22">145</td>
+<td id="T_8fe0d_row16_col23" class="data row16 col23">131</td>
+<td id="T_8fe0d_row16_col24" class="data row16 col24">129</td>
+<td id="T_8fe0d_row16_col25" class="data row16 col25">121</td>
+<td id="T_8fe0d_row16_col26" class="data row16 col26">100</td>
+<td id="T_8fe0d_row16_col27" class="data row16 col27">119</td>
+<td id="T_8fe0d_row16_col28" class="data row16 col28">121</td>
+<td id="T_8fe0d_row16_col29" class="data row16 col29">139</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row17" class="row_heading level0 row17" data-quarto-table-cell-role="th">Transfer penalty</th>
-<td id="T_2c34e_row17_col0" class="data row17 col0">0</td>
-<td id="T_2c34e_row17_col1" class="data row17 col1">0</td>
-<td id="T_2c34e_row17_col2" class="data row17 col2">0</td>
-<td id="T_2c34e_row17_col3" class="data row17 col3">8</td>
-<td id="T_2c34e_row17_col4" class="data row17 col4">16</td>
-<td id="T_2c34e_row17_col5" class="data row17 col5">16</td>
-<td id="T_2c34e_row17_col6" class="data row17 col6">8</td>
-<td id="T_2c34e_row17_col7" class="data row17 col7">12</td>
-<td id="T_2c34e_row17_col8" class="data row17 col8">16</td>
-<td id="T_2c34e_row17_col9" class="data row17 col9">24</td>
-<td id="T_2c34e_row17_col10" class="data row17 col10">16</td>
-<td id="T_2c34e_row17_col11" class="data row17 col11">16</td>
-<td id="T_2c34e_row17_col12" class="data row17 col12">24</td>
-<td id="T_2c34e_row17_col13" class="data row17 col13">4</td>
-<td id="T_2c34e_row17_col14" class="data row17 col14">8</td>
-<td id="T_2c34e_row17_col15" class="data row17 col15">0</td>
-<td id="T_2c34e_row17_col16" class="data row17 col16">4</td>
-<td id="T_2c34e_row17_col17" class="data row17 col17">8</td>
-<td id="T_2c34e_row17_col18" class="data row17 col18">0</td>
-<td id="T_2c34e_row17_col19" class="data row17 col19">8</td>
-<td id="T_2c34e_row17_col20" class="data row17 col20">12</td>
-<td id="T_2c34e_row17_col21" class="data row17 col21">4</td>
+<th id="T_8fe0d_level0_row17" class="row_heading level0 row17" data-quarto-table-cell-role="th">Transfer penalty</th>
+<td id="T_8fe0d_row17_col0" class="data row17 col0">0</td>
+<td id="T_8fe0d_row17_col1" class="data row17 col1">0</td>
+<td id="T_8fe0d_row17_col2" class="data row17 col2">0</td>
+<td id="T_8fe0d_row17_col3" class="data row17 col3">4</td>
+<td id="T_8fe0d_row17_col4" class="data row17 col4">20</td>
+<td id="T_8fe0d_row17_col5" class="data row17 col5">16</td>
+<td id="T_8fe0d_row17_col6" class="data row17 col6">8</td>
+<td id="T_8fe0d_row17_col7" class="data row17 col7">12</td>
+<td id="T_8fe0d_row17_col8" class="data row17 col8">16</td>
+<td id="T_8fe0d_row17_col9" class="data row17 col9">24</td>
+<td id="T_8fe0d_row17_col10" class="data row17 col10">16</td>
+<td id="T_8fe0d_row17_col11" class="data row17 col11">8</td>
+<td id="T_8fe0d_row17_col12" class="data row17 col12">20</td>
+<td id="T_8fe0d_row17_col13" class="data row17 col13">8</td>
+<td id="T_8fe0d_row17_col14" class="data row17 col14">8</td>
+<td id="T_8fe0d_row17_col15" class="data row17 col15">20</td>
+<td id="T_8fe0d_row17_col16" class="data row17 col16">12</td>
+<td id="T_8fe0d_row17_col17" class="data row17 col17">12</td>
+<td id="T_8fe0d_row17_col18" class="data row17 col18">0</td>
+<td id="T_8fe0d_row17_col19" class="data row17 col19">4</td>
+<td id="T_8fe0d_row17_col20" class="data row17 col20">12</td>
+<td id="T_8fe0d_row17_col21" class="data row17 col21">8</td>
+<td id="T_8fe0d_row17_col22" class="data row17 col22">8</td>
+<td id="T_8fe0d_row17_col23" class="data row17 col23">0</td>
+<td id="T_8fe0d_row17_col24" class="data row17 col24">8</td>
+<td id="T_8fe0d_row17_col25" class="data row17 col25">16</td>
+<td id="T_8fe0d_row17_col26" class="data row17 col26">12</td>
+<td id="T_8fe0d_row17_col27" class="data row17 col27">8</td>
+<td id="T_8fe0d_row17_col28" class="data row17 col28">8</td>
+<td id="T_8fe0d_row17_col29" class="data row17 col29">8</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row18" class="row_heading level0 row18" data-quarto-table-cell-role="th">Running total</th>
-<td id="T_2c34e_row18_col0" class="data row18 col0">124</td>
-<td id="T_2c34e_row18_col1" class="data row18 col1">307</td>
-<td id="T_2c34e_row18_col2" class="data row18 col2">450</td>
-<td id="T_2c34e_row18_col3" class="data row18 col3">549</td>
-<td id="T_2c34e_row18_col4" class="data row18 col4">648</td>
-<td id="T_2c34e_row18_col5" class="data row18 col5">763</td>
-<td id="T_2c34e_row18_col6" class="data row18 col6">887</td>
-<td id="T_2c34e_row18_col7" class="data row18 col7">1022</td>
-<td id="T_2c34e_row18_col8" class="data row18 col8">1118</td>
-<td id="T_2c34e_row18_col9" class="data row18 col9">1310</td>
-<td id="T_2c34e_row18_col10" class="data row18 col10">1448</td>
-<td id="T_2c34e_row18_col11" class="data row18 col11">1579</td>
-<td id="T_2c34e_row18_col12" class="data row18 col12">1676</td>
-<td id="T_2c34e_row18_col13" class="data row18 col13">1790</td>
-<td id="T_2c34e_row18_col14" class="data row18 col14">1937</td>
-<td id="T_2c34e_row18_col15" class="data row18 col15">2075</td>
-<td id="T_2c34e_row18_col16" class="data row18 col16">2223</td>
-<td id="T_2c34e_row18_col17" class="data row18 col17">2339</td>
-<td id="T_2c34e_row18_col18" class="data row18 col18">2521</td>
-<td id="T_2c34e_row18_col19" class="data row18 col19">2619</td>
-<td id="T_2c34e_row18_col20" class="data row18 col20">2730</td>
-<td id="T_2c34e_row18_col21" class="data row18 col21">2861</td>
+<th id="T_8fe0d_level0_row18" class="row_heading level0 row18" data-quarto-table-cell-role="th">Running total</th>
+<td id="T_8fe0d_row18_col0" class="data row18 col0">124</td>
+<td id="T_8fe0d_row18_col1" class="data row18 col1">307</td>
+<td id="T_8fe0d_row18_col2" class="data row18 col2">450</td>
+<td id="T_8fe0d_row18_col3" class="data row18 col3">553</td>
+<td id="T_8fe0d_row18_col4" class="data row18 col4">648</td>
+<td id="T_8fe0d_row18_col5" class="data row18 col5">763</td>
+<td id="T_8fe0d_row18_col6" class="data row18 col6">887</td>
+<td id="T_8fe0d_row18_col7" class="data row18 col7">1022</td>
+<td id="T_8fe0d_row18_col8" class="data row18 col8">1118</td>
+<td id="T_8fe0d_row18_col9" class="data row18 col9">1310</td>
+<td id="T_8fe0d_row18_col10" class="data row18 col10">1442</td>
+<td id="T_8fe0d_row18_col11" class="data row18 col11">1577</td>
+<td id="T_8fe0d_row18_col12" class="data row18 col12">1680</td>
+<td id="T_8fe0d_row18_col13" class="data row18 col13">1790</td>
+<td id="T_8fe0d_row18_col14" class="data row18 col14">1932</td>
+<td id="T_8fe0d_row18_col15" class="data row18 col15">2050</td>
+<td id="T_8fe0d_row18_col16" class="data row18 col16">2188</td>
+<td id="T_8fe0d_row18_col17" class="data row18 col17">2300</td>
+<td id="T_8fe0d_row18_col18" class="data row18 col18">2482</td>
+<td id="T_8fe0d_row18_col19" class="data row18 col19">2586</td>
+<td id="T_8fe0d_row18_col20" class="data row18 col20">2695</td>
+<td id="T_8fe0d_row18_col21" class="data row18 col21">2823</td>
+<td id="T_8fe0d_row18_col22" class="data row18 col22">2960</td>
+<td id="T_8fe0d_row18_col23" class="data row18 col23">3091</td>
+<td id="T_8fe0d_row18_col24" class="data row18 col24">3212</td>
+<td id="T_8fe0d_row18_col25" class="data row18 col25">3317</td>
+<td id="T_8fe0d_row18_col26" class="data row18 col26">3405</td>
+<td id="T_8fe0d_row18_col27" class="data row18 col27">3516</td>
+<td id="T_8fe0d_row18_col28" class="data row18 col28">3629</td>
+<td id="T_8fe0d_row18_col29" class="data row18 col29">3760</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row19" class="row_heading level0 row19" data-quarto-table-cell-role="th">Chip</th>
-<td id="T_2c34e_row19_col0" class="data row19 col0"></td>
-<td id="T_2c34e_row19_col1" class="data row19 col1">Park the bus</td>
-<td id="T_2c34e_row19_col2" class="data row19 col2">Wildcard</td>
-<td id="T_2c34e_row19_col3" class="data row19 col3"></td>
-<td id="T_2c34e_row19_col4" class="data row19 col4"></td>
-<td id="T_2c34e_row19_col5" class="data row19 col5"></td>
-<td id="T_2c34e_row19_col6" class="data row19 col6"></td>
-<td id="T_2c34e_row19_col7" class="data row19 col7"></td>
-<td id="T_2c34e_row19_col8" class="data row19 col8"></td>
-<td id="T_2c34e_row19_col9" class="data row19 col9">Dynamic duo</td>
-<td id="T_2c34e_row19_col10" class="data row19 col10"></td>
-<td id="T_2c34e_row19_col11" class="data row19 col11"></td>
-<td id="T_2c34e_row19_col12" class="data row19 col12"></td>
-<td id="T_2c34e_row19_col13" class="data row19 col13"></td>
-<td id="T_2c34e_row19_col14" class="data row19 col14"></td>
-<td id="T_2c34e_row19_col15" class="data row19 col15">Wildcard</td>
-<td id="T_2c34e_row19_col16" class="data row19 col16"></td>
-<td id="T_2c34e_row19_col17" class="data row19 col17"></td>
-<td id="T_2c34e_row19_col18" class="data row19 col18">Loan rangers</td>
-<td id="T_2c34e_row19_col19" class="data row19 col19"></td>
-<td id="T_2c34e_row19_col20" class="data row19 col20"></td>
-<td id="T_2c34e_row19_col21" class="data row19 col21"></td>
+<th id="T_8fe0d_level0_row19" class="row_heading level0 row19" data-quarto-table-cell-role="th">Chip</th>
+<td id="T_8fe0d_row19_col0" class="data row19 col0"></td>
+<td id="T_8fe0d_row19_col1" class="data row19 col1">Park the bus</td>
+<td id="T_8fe0d_row19_col2" class="data row19 col2">Wildcard</td>
+<td id="T_8fe0d_row19_col3" class="data row19 col3"></td>
+<td id="T_8fe0d_row19_col4" class="data row19 col4"></td>
+<td id="T_8fe0d_row19_col5" class="data row19 col5"></td>
+<td id="T_8fe0d_row19_col6" class="data row19 col6"></td>
+<td id="T_8fe0d_row19_col7" class="data row19 col7"></td>
+<td id="T_8fe0d_row19_col8" class="data row19 col8"></td>
+<td id="T_8fe0d_row19_col9" class="data row19 col9">Dynamic duo</td>
+<td id="T_8fe0d_row19_col10" class="data row19 col10"></td>
+<td id="T_8fe0d_row19_col11" class="data row19 col11"></td>
+<td id="T_8fe0d_row19_col12" class="data row19 col12"></td>
+<td id="T_8fe0d_row19_col13" class="data row19 col13"></td>
+<td id="T_8fe0d_row19_col14" class="data row19 col14"></td>
+<td id="T_8fe0d_row19_col15" class="data row19 col15"></td>
+<td id="T_8fe0d_row19_col16" class="data row19 col16"></td>
+<td id="T_8fe0d_row19_col17" class="data row19 col17"></td>
+<td id="T_8fe0d_row19_col18" class="data row19 col18">Loan rangers</td>
+<td id="T_8fe0d_row19_col19" class="data row19 col19"></td>
+<td id="T_8fe0d_row19_col20" class="data row19 col20"></td>
+<td id="T_8fe0d_row19_col21" class="data row19 col21"></td>
+<td id="T_8fe0d_row19_col22" class="data row19 col22"></td>
+<td id="T_8fe0d_row19_col23" class="data row19 col23">Wildcard</td>
+<td id="T_8fe0d_row19_col24" class="data row19 col24"></td>
+<td id="T_8fe0d_row19_col25" class="data row19 col25"></td>
+<td id="T_8fe0d_row19_col26" class="data row19 col26"></td>
+<td id="T_8fe0d_row19_col27" class="data row19 col27"></td>
+<td id="T_8fe0d_row19_col28" class="data row19 col28"></td>
+<td id="T_8fe0d_row19_col29" class="data row19 col29"></td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row20" class="row_heading level0 row20" data-quarto-table-cell-role="th">Squad value</th>
-<td id="T_2c34e_row20_col0" class="data row20 col0">99.5</td>
-<td id="T_2c34e_row20_col1" class="data row20 col1">98.7</td>
-<td id="T_2c34e_row20_col2" class="data row20 col2">98.6</td>
-<td id="T_2c34e_row20_col3" class="data row20 col3">98.0</td>
-<td id="T_2c34e_row20_col4" class="data row20 col4">96.1</td>
-<td id="T_2c34e_row20_col5" class="data row20 col5">98.2</td>
-<td id="T_2c34e_row20_col6" class="data row20 col6">96.8</td>
-<td id="T_2c34e_row20_col7" class="data row20 col7">99.6</td>
-<td id="T_2c34e_row20_col8" class="data row20 col8">92.0</td>
-<td id="T_2c34e_row20_col9" class="data row20 col9">96.7</td>
-<td id="T_2c34e_row20_col10" class="data row20 col10">101.1</td>
-<td id="T_2c34e_row20_col11" class="data row20 col11">98.3</td>
-<td id="T_2c34e_row20_col12" class="data row20 col12">99.2</td>
-<td id="T_2c34e_row20_col13" class="data row20 col13">97.3</td>
-<td id="T_2c34e_row20_col14" class="data row20 col14">101.8</td>
-<td id="T_2c34e_row20_col15" class="data row20 col15">98.5</td>
-<td id="T_2c34e_row20_col16" class="data row20 col16">101.6</td>
-<td id="T_2c34e_row20_col17" class="data row20 col17">99.5</td>
-<td id="T_2c34e_row20_col18" class="data row20 col18">89.7</td>
-<td id="T_2c34e_row20_col19" class="data row20 col19">103.4</td>
-<td id="T_2c34e_row20_col20" class="data row20 col20">95.1</td>
-<td id="T_2c34e_row20_col21" class="data row20 col21">93.4</td>
+<th id="T_8fe0d_level0_row20" class="row_heading level0 row20" data-quarto-table-cell-role="th">Squad value</th>
+<td id="T_8fe0d_row20_col0" class="data row20 col0">94.5</td>
+<td id="T_8fe0d_row20_col1" class="data row20 col1">94.3</td>
+<td id="T_8fe0d_row20_col2" class="data row20 col2">98.6</td>
+<td id="T_8fe0d_row20_col3" class="data row20 col3">98.6</td>
+<td id="T_8fe0d_row20_col4" class="data row20 col4">96.1</td>
+<td id="T_8fe0d_row20_col5" class="data row20 col5">98.2</td>
+<td id="T_8fe0d_row20_col6" class="data row20 col6">96.8</td>
+<td id="T_8fe0d_row20_col7" class="data row20 col7">99.6</td>
+<td id="T_8fe0d_row20_col8" class="data row20 col8">92.0</td>
+<td id="T_8fe0d_row20_col9" class="data row20 col9">98.9</td>
+<td id="T_8fe0d_row20_col10" class="data row20 col10">96.3</td>
+<td id="T_8fe0d_row20_col11" class="data row20 col11">99.9</td>
+<td id="T_8fe0d_row20_col12" class="data row20 col12">100.5</td>
+<td id="T_8fe0d_row20_col13" class="data row20 col13">101.0</td>
+<td id="T_8fe0d_row20_col14" class="data row20 col14">100.4</td>
+<td id="T_8fe0d_row20_col15" class="data row20 col15">102.0</td>
+<td id="T_8fe0d_row20_col16" class="data row20 col16">102.3</td>
+<td id="T_8fe0d_row20_col17" class="data row20 col17">100.4</td>
+<td id="T_8fe0d_row20_col18" class="data row20 col18">89.6</td>
+<td id="T_8fe0d_row20_col19" class="data row20 col19">103.7</td>
+<td id="T_8fe0d_row20_col20" class="data row20 col20">97.1</td>
+<td id="T_8fe0d_row20_col21" class="data row20 col21">97.0</td>
+<td id="T_8fe0d_row20_col22" class="data row20 col22">93.8</td>
+<td id="T_8fe0d_row20_col23" class="data row20 col23">87.2</td>
+<td id="T_8fe0d_row20_col24" class="data row20 col24">86.9</td>
+<td id="T_8fe0d_row20_col25" class="data row20 col25">94.0</td>
+<td id="T_8fe0d_row20_col26" class="data row20 col26">94.2</td>
+<td id="T_8fe0d_row20_col27" class="data row20 col27">93.3</td>
+<td id="T_8fe0d_row20_col28" class="data row20 col28">90.1</td>
+<td id="T_8fe0d_row20_col29" class="data row20 col29">83.3</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row21" class="row_heading level0 row21" data-quarto-table-cell-role="th">Bank balance</th>
-<td id="T_2c34e_row21_col0" class="data row21 col0">0.5</td>
-<td id="T_2c34e_row21_col1" class="data row21 col1">1.5</td>
-<td id="T_2c34e_row21_col2" class="data row21 col2">1.8</td>
-<td id="T_2c34e_row21_col3" class="data row21 col3">2.6</td>
-<td id="T_2c34e_row21_col4" class="data row21 col4">4.4</td>
-<td id="T_2c34e_row21_col5" class="data row21 col5">2.2</td>
-<td id="T_2c34e_row21_col6" class="data row21 col6">3.8</td>
-<td id="T_2c34e_row21_col7" class="data row21 col7">1.2</td>
-<td id="T_2c34e_row21_col8" class="data row21 col8">8.7</td>
-<td id="T_2c34e_row21_col9" class="data row21 col9">4.2</td>
-<td id="T_2c34e_row21_col10" class="data row21 col10">0.2</td>
-<td id="T_2c34e_row21_col11" class="data row21 col11">3.4</td>
-<td id="T_2c34e_row21_col12" class="data row21 col12">2.8</td>
-<td id="T_2c34e_row21_col13" class="data row21 col13">5.1</td>
-<td id="T_2c34e_row21_col14" class="data row21 col14">0.9</td>
-<td id="T_2c34e_row21_col15" class="data row21 col15">4.3</td>
-<td id="T_2c34e_row21_col16" class="data row21 col16">1.0</td>
-<td id="T_2c34e_row21_col17" class="data row21 col17">3.3</td>
-<td id="T_2c34e_row21_col18" class="data row21 col18">3.3</td>
-<td id="T_2c34e_row21_col19" class="data row21 col19">0.2</td>
-<td id="T_2c34e_row21_col20" class="data row21 col20">8.2</td>
-<td id="T_2c34e_row21_col21" class="data row21 col21">10.2</td>
+<th id="T_8fe0d_level0_row21" class="row_heading level0 row21" data-quarto-table-cell-role="th">Bank balance</th>
+<td id="T_8fe0d_row21_col0" class="data row21 col0">5.5</td>
+<td id="T_8fe0d_row21_col1" class="data row21 col1">6.0</td>
+<td id="T_8fe0d_row21_col2" class="data row21 col2">1.9</td>
+<td id="T_8fe0d_row21_col3" class="data row21 col3">2.2</td>
+<td id="T_8fe0d_row21_col4" class="data row21 col4">4.7</td>
+<td id="T_8fe0d_row21_col5" class="data row21 col5">2.5</td>
+<td id="T_8fe0d_row21_col6" class="data row21 col6">4.1</td>
+<td id="T_8fe0d_row21_col7" class="data row21 col7">1.5</td>
+<td id="T_8fe0d_row21_col8" class="data row21 col8">9.0</td>
+<td id="T_8fe0d_row21_col9" class="data row21 col9">2.3</td>
+<td id="T_8fe0d_row21_col10" class="data row21 col10">5.2</td>
+<td id="T_8fe0d_row21_col11" class="data row21 col11">1.9</td>
+<td id="T_8fe0d_row21_col12" class="data row21 col12">1.8</td>
+<td id="T_8fe0d_row21_col13" class="data row21 col13">1.8</td>
+<td id="T_8fe0d_row21_col14" class="data row21 col14">2.8</td>
+<td id="T_8fe0d_row21_col15" class="data row21 col15">1.7</td>
+<td id="T_8fe0d_row21_col16" class="data row21 col16">1.2</td>
+<td id="T_8fe0d_row21_col17" class="data row21 col17">3.5</td>
+<td id="T_8fe0d_row21_col18" class="data row21 col18">3.5</td>
+<td id="T_8fe0d_row21_col19" class="data row21 col19">0.9</td>
+<td id="T_8fe0d_row21_col20" class="data row21 col20">7.3</td>
+<td id="T_8fe0d_row21_col21" class="data row21 col21">7.6</td>
+<td id="T_8fe0d_row21_col22" class="data row21 col22">10.9</td>
+<td id="T_8fe0d_row21_col23" class="data row21 col23">16.5</td>
+<td id="T_8fe0d_row21_col24" class="data row21 col24">17.0</td>
+<td id="T_8fe0d_row21_col25" class="data row21 col25">10.1</td>
+<td id="T_8fe0d_row21_col26" class="data row21 col26">10.1</td>
+<td id="T_8fe0d_row21_col27" class="data row21 col27">11.2</td>
+<td id="T_8fe0d_row21_col28" class="data row21 col28">14.7</td>
+<td id="T_8fe0d_row21_col29" class="data row21 col29">21.5</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row22" class="row_heading level0 row22" data-quarto-table-cell-role="th">Transfers</th>
-<td id="T_2c34e_row22_col0" class="data row22 col0"></td>
-<td id="T_2c34e_row22_col1" class="data row22 col1">Abraham 10.0 (bought 10.0, +0.0) → Lien 9.0</td>
-<td id="T_2c34e_row22_col2" class="data row22 col2">Rinne 5.5 (bought 5.5, +0.0) → Wallinder 6.0</td>
-<td id="T_2c34e_row22_col3" class="data row22 col3">Persson 7.4 (bought 7.4, +0.0) → Skoglund 6.5</td>
-<td id="T_2c34e_row22_col4" class="data row22 col4">Bjerkebo 8.7 (bought 8.5, +0.2) → Sagoe Jr 5.9</td>
-<td id="T_2c34e_row22_col5" class="data row22 col5">Wallinder 6.0 (bought 6.0, +0.0) → Krasniqi 5.3</td>
-<td id="T_2c34e_row22_col6" class="data row22 col6">Soumah 5.0 (bought 5.0, +0.0) → Ekström 4.4</td>
-<td id="T_2c34e_row22_col7" class="data row22 col7">Eriksson 6.5 (bought 6.5, +0.0) → de Brienne 5.4</td>
-<td id="T_2c34e_row22_col8" class="data row22 col8">de Brienne 5.4 (bought 5.4, +0.0) → Strand 4.3</td>
-<td id="T_2c34e_row22_col9" class="data row22 col9">Ekström 4.4 (bought 4.4, +0.0) → Krusnell 6.5</td>
-<td id="T_2c34e_row22_col10" class="data row22 col10">Cardaklija 5.0 (bought 5.0, +0.0) → Djuric 5.9</td>
-<td id="T_2c34e_row22_col11" class="data row22 col11">Jansson 4.7 (bought 4.5, +0.2) → Johansson 5.7</td>
-<td id="T_2c34e_row22_col12" class="data row22 col12">Rönning 4.5 (bought 4.5, +0.0) → Rinne 5.6</td>
-<td id="T_2c34e_row22_col13" class="data row22 col13">Madjed 8.8 (bought 8.8, +0.0) → Taonsa 5.7</td>
-<td id="T_2c34e_row22_col14" class="data row22 col14">Johansson 5.8 (bought 5.7, +0.1) → Anker 5.1</td>
-<td id="T_2c34e_row22_col15" class="data row22 col15">Rinne 5.7 (bought 5.6, +0.1) → Jäger 4.7</td>
-<td id="T_2c34e_row22_col16" class="data row22 col16">Renecke 6.0 (bought 6.0, +0.0) → Persson 7.4</td>
-<td id="T_2c34e_row22_col17" class="data row22 col17">Persson 7.4 (bought 7.4, +0.0) → Johansson 5.6</td>
-<td id="T_2c34e_row22_col18" class="data row22 col18">Jäger 4.7 (bought 4.7, +0.0) → Rinne 5.8*</td>
-<td id="T_2c34e_row22_col19" class="data row22 col19">Zandén 5.0 (bought 5.0, +0.0) → Helander 5.0</td>
-<td id="T_2c34e_row22_col20" class="data row22 col20">Igonen 4.5 (bought 4.5, +0.0) → Celic 5.2</td>
-<td id="T_2c34e_row22_col21" class="data row22 col21">Kamara 6.5 (bought 6.4, +0.1) → Taonsa 5.7</td>
+<th id="T_8fe0d_level0_row22" class="row_heading level0 row22" data-quarto-table-cell-role="th">Transfers</th>
+<td id="T_8fe0d_row22_col0" class="data row22 col0"></td>
+<td id="T_8fe0d_row22_col1" class="data row22 col1">Cissé 5.5 (bought 5.5, +0.0) → Sundgren 5.0</td>
+<td id="T_8fe0d_row22_col2" class="data row22 col2">Hahn 6.0 (bought 6.0, +0.0) → Wallinder 6.0</td>
+<td id="T_8fe0d_row22_col3" class="data row22 col3">Persson 7.4 (bought 7.4, +0.0) → Skoglund 6.5</td>
+<td id="T_8fe0d_row22_col4" class="data row22 col4">Anker 5.1 (bought 5.0, +0.1) → Bonde 4.4</td>
+<td id="T_8fe0d_row22_col5" class="data row22 col5">Wallinder 6.0 (bought 6.0, +0.0) → Krasniqi 5.3</td>
+<td id="T_8fe0d_row22_col6" class="data row22 col6">Soumah 5.0 (bought 5.0, +0.0) → Ekström 4.4</td>
+<td id="T_8fe0d_row22_col7" class="data row22 col7">Eriksson 6.5 (bought 6.5, +0.0) → de Brienne 5.4</td>
+<td id="T_8fe0d_row22_col8" class="data row22 col8">de Brienne 5.4 (bought 5.4, +0.0) → Strand 4.3</td>
+<td id="T_8fe0d_row22_col9" class="data row22 col9">Ekström 4.4 (bought 4.4, +0.0) → Krusnell 6.5</td>
+<td id="T_8fe0d_row22_col10" class="data row22 col10">Cardaklija 5.0 (bought 5.0, +0.0) → Djuric 5.9</td>
+<td id="T_8fe0d_row22_col11" class="data row22 col11">Jansson 4.7 (bought 4.5, +0.2) → Winther 6.3</td>
+<td id="T_8fe0d_row22_col12" class="data row22 col12">Rönning 4.5 (bought 4.5, +0.0) → Rinne 5.6</td>
+<td id="T_8fe0d_row22_col13" class="data row22 col13">Johansson 5.8 (bought 5.7, +0.1) → Keita 4.4</td>
+<td id="T_8fe0d_row22_col14" class="data row22 col14">Bergquist 5.6 (bought 5.6, +0.0) → Anker 5.1</td>
+<td id="T_8fe0d_row22_col15" class="data row22 col15">Yeboah 5.4 (bought 5.4, +0.0) → Renecke 6.0</td>
+<td id="T_8fe0d_row22_col16" class="data row22 col16">Krasniqi 5.3 (bought 5.3, +0.0) → Igonen 4.5</td>
+<td id="T_8fe0d_row22_col17" class="data row22 col17">Persson 7.4 (bought 7.4, +0.0) → Johansson 5.6</td>
+<td id="T_8fe0d_row22_col18" class="data row22 col18">Igonen 4.5 (bought 4.5, +0.0) → Jakobsson 3.9*</td>
+<td id="T_8fe0d_row22_col19" class="data row22 col19">Zandén 5.0 (bought 5.0, +0.0) → Rönnlöf Castegren 4.9</td>
+<td id="T_8fe0d_row22_col20" class="data row22 col20">Skuseth 4.5 (bought 4.5, +0.0) → Tolf 6.9</td>
+<td id="T_8fe0d_row22_col21" class="data row22 col21">Kamara 6.5 (bought 6.4, +0.1) → Taonsa 5.7</td>
+<td id="T_8fe0d_row22_col22" class="data row22 col22">Magnusson 4.4 (bought 4.4, +0.0) → Kurochkin 5.3</td>
+<td id="T_8fe0d_row22_col23" class="data row22 col23">Rinne 5.7 (bought 5.6, +0.1) → Berisha 4.8</td>
+<td id="T_8fe0d_row22_col24" class="data row22 col24">Wendin Thomasson 5.4 (bought 5.4, +0.0) → Karlsson 4.8</td>
+<td id="T_8fe0d_row22_col25" class="data row22 col25">Persson 7.4 (bought 7.4, +0.0) → Skoglund 6.8</td>
+<td id="T_8fe0d_row22_col26" class="data row22 col26">Skoglund 6.8 (bought 6.8, +0.0) → Bonde 4.6</td>
+<td id="T_8fe0d_row22_col27" class="data row22 col27">Berisha 4.8 (bought 4.8, +0.0) → Rahm 4.0</td>
+<td id="T_8fe0d_row22_col28" class="data row22 col28">Zandén 5.0 (bought 5.0, +0.0) → Boman 4.3</td>
+<td id="T_8fe0d_row22_col29" class="data row22 col29">Lundgren 9.7 (bought 9.7, +0.0) → Hansen 7.4</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row23" class="row_heading level0 row23" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row23_col0" class="data row23 col0"></td>
-<td id="T_2c34e_row23_col1" class="data row23 col1"></td>
-<td id="T_2c34e_row23_col2" class="data row23 col2">Gustafsson 4.5 (bought 4.5, +0.0) → Rönning 4.5</td>
-<td id="T_2c34e_row23_col3" class="data row23 col3">Anker 5.0 (bought 5.0, +0.0) → Bonde 4.5</td>
-<td id="T_2c34e_row23_col4" class="data row23 col4">Hove 7.0 (bought 7.0, +0.0) → Kruse 4.9</td>
-<td id="T_2c34e_row23_col5" class="data row23 col5">Iqbal 6.0 (bought 6.0, +0.0) → Eriksson 6.5</td>
-<td id="T_2c34e_row23_col6" class="data row23 col6">Haksabanovic 9.5 (bought 9.5, +0.0) → Bjerkebo 9.1</td>
-<td id="T_2c34e_row23_col7" class="data row23 col7">Skoglund 6.5 (bought 6.5, +0.0) → Baggesen 4.5</td>
-<td id="T_2c34e_row23_col8" class="data row23 col8">Barslund 4.4 (bought 4.5, -0.1) → Magnusson 4.0</td>
-<td id="T_2c34e_row23_col9" class="data row23 col9">Strand 4.3 (bought 4.3, +0.0) → Cardaklija 5.0</td>
-<td id="T_2c34e_row23_col10" class="data row23 col10">Rönnlöf Castegren 4.6 (bought 4.6, +0.0) → Larsson 4.3</td>
-<td id="T_2c34e_row23_col11" class="data row23 col11">Larsson 4.3 (bought 4.3, +0.0) → Keita 4.4</td>
-<td id="T_2c34e_row23_col12" class="data row23 col12">Krusnell 6.6 (bought 6.5, +0.1) → Bergquist 5.6</td>
-<td id="T_2c34e_row23_col13" class="data row23 col13">Lindgren 7.7 (bought 7.7, +0.0) → Larsson 8.5</td>
-<td id="T_2c34e_row23_col14" class="data row23 col14">Taonsa 5.7 (bought 5.7, +0.0) → Haksabanovic 9.9</td>
-<td id="T_2c34e_row23_col15" class="data row23 col15">Krasniqi 5.3 (bought 5.3, +0.0) → Igonen 4.5</td>
-<td id="T_2c34e_row23_col16" class="data row23 col16">Sagoe Jr 6.4 (bought 5.9, +0.5) → Lindberg 8.3</td>
-<td id="T_2c34e_row23_col17" class="data row23 col17">Bjerkebo 9.5 (bought 9.4, +0.1) → Hegland 8.2</td>
-<td id="T_2c34e_row23_col18" class="data row23 col18">Igonen 4.5 (bought 4.5, +0.0) → Nilsson 4.0*</td>
-<td id="T_2c34e_row23_col19" class="data row23 col19">Diatara 4.5 (bought 4.5, +0.0) → Rönnlöf Castegren 4.9</td>
-<td id="T_2c34e_row23_col20" class="data row23 col20">Lind 10.4 (bought 10.0, +0.4) → Hove 7.1</td>
-<td id="T_2c34e_row23_col21" class="data row23 col21">Larsson 8.6 (bought 8.5, +0.1) → Vasic 7.4</td>
+<th id="T_8fe0d_level0_row23" class="row_heading level0 row23" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row23_col0" class="data row23 col0"></td>
+<td id="T_8fe0d_row23_col1" class="data row23 col1"></td>
+<td id="T_8fe0d_row23_col2" class="data row23 col2">Gustafsson 4.5 (bought 4.5, +0.0) → Rönning 4.5</td>
+<td id="T_8fe0d_row23_col3" class="data row23 col3">Vasic 7.4 (bought 7.4, +0.0) → Svanbäck 8.0</td>
+<td id="T_8fe0d_row23_col4" class="data row23 col4">Bjerkebo 8.7 (bought 8.5, +0.2) → Sagoe Jr 5.9</td>
+<td id="T_8fe0d_row23_col5" class="data row23 col5">Iqbal 6.0 (bought 6.0, +0.0) → Eriksson 6.5</td>
+<td id="T_8fe0d_row23_col6" class="data row23 col6">Haksabanovic 9.5 (bought 9.5, +0.0) → Bjerkebo 9.1</td>
+<td id="T_8fe0d_row23_col7" class="data row23 col7">Skoglund 6.5 (bought 6.5, +0.0) → Baggesen 4.5</td>
+<td id="T_8fe0d_row23_col8" class="data row23 col8">Barslund 4.4 (bought 4.5, -0.1) → Magnusson 4.0</td>
+<td id="T_8fe0d_row23_col9" class="data row23 col9">Strand 4.3 (bought 4.3, +0.0) → Cardaklija 5.0</td>
+<td id="T_8fe0d_row23_col10" class="data row23 col10">Rönnlöf Castegren 4.6 (bought 4.6, +0.0) → Larsson 4.3</td>
+<td id="T_8fe0d_row23_col11" class="data row23 col11">Larsson 4.3 (bought 4.3, +0.0) → Johansson 5.7</td>
+<td id="T_8fe0d_row23_col12" class="data row23 col12">Krusnell 6.6 (bought 6.5, +0.1) → Bergquist 5.6</td>
+<td id="T_8fe0d_row23_col13" class="data row23 col13">Madjed 8.8 (bought 8.8, +0.0) → Bjerkebo 9.4</td>
+<td id="T_8fe0d_row23_col14" class="data row23 col14">Taonsa 5.7 (bought 5.7, +0.0) → Parker-Price 4.5</td>
+<td id="T_8fe0d_row23_col15" class="data row23 col15">Soumah 5.2 (bought 5.1, +0.1) → de Brienne 5.4</td>
+<td id="T_8fe0d_row23_col16" class="data row23 col16">Renecke 6.0 (bought 6.0, +0.0) → Persson 7.4</td>
+<td id="T_8fe0d_row23_col17" class="data row23 col17">Diatara 4.5 (bought 4.5, +0.0) → Skuseth 4.5</td>
+<td id="T_8fe0d_row23_col18" class="data row23 col18">Winther 6.4 (bought 6.3, +0.1) → Ståhl 6.3*</td>
+<td id="T_8fe0d_row23_col19" class="data row23 col19">Hansen 7.2 (bought 7.2, +0.0) → Heintz 9.9</td>
+<td id="T_8fe0d_row23_col20" class="data row23 col20">Lind 10.5 (bought 10.2, +0.3) → Hove 7.1</td>
+<td id="T_8fe0d_row23_col21" class="data row23 col21">Larsson 8.6 (bought 8.5, +0.1) → Svanbäck 7.9</td>
+<td id="T_8fe0d_row23_col22" class="data row23 col22">Lindgren 7.9 (bought 7.8, +0.1) → Östman 5.9</td>
+<td id="T_8fe0d_row23_col23" class="data row23 col23">Tolf 6.9 (bought 6.9, +0.0) → Persson 7.4</td>
+<td id="T_8fe0d_row23_col24" class="data row23 col24">Persson 7.2 (bought 7.2, +0.0) → Hegland 8.3</td>
+<td id="T_8fe0d_row23_col25" class="data row23 col25">Gregor 4.7 (bought 4.7, +0.0) → Nsabiyumva 4.3</td>
+<td id="T_8fe0d_row23_col26" class="data row23 col26">Nsabiyumva 4.3 (bought 4.3, +0.0) → Larsson 4.3</td>
+<td id="T_8fe0d_row23_col27" class="data row23 col27">Karlsson 4.8 (bought 4.8, +0.0) → Lagerlund 4.0</td>
+<td id="T_8fe0d_row23_col28" class="data row23 col28">Rygaard 8.4 (bought 8.4, +0.0) → Sana 6.1</td>
+<td id="T_8fe0d_row23_col29" class="data row23 col29">Madjed 8.9 (bought 8.8, +0.1) → Siltanen 5.1</td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row24" class="row_heading level0 row24" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row24_col0" class="data row24 col0"></td>
-<td id="T_2c34e_row24_col1" class="data row24 col1"></td>
-<td id="T_2c34e_row24_col2" class="data row24 col2">Hult 5.5 (bought 5.5, +0.0) → Persson 7.4</td>
-<td id="T_2c34e_row24_col3" class="data row24 col3">Vasic 7.4 (bought 7.4, +0.0) → Svanbäck 8.0</td>
-<td id="T_2c34e_row24_col4" class="data row24 col4">Magnusson 5.1 (bought 5.0, +0.1) → Lushaku 4.9</td>
-<td id="T_2c34e_row24_col5" class="data row24 col5">Bonde 4.4 (bought 4.5, -0.1) → Barslund 4.5</td>
-<td id="T_2c34e_row24_col6" class="data row24 col6">Bergström 6.5 (bought 6.5, +0.0) → Östman 5.9</td>
-<td id="T_2c34e_row24_col7" class="data row24 col7">Bjerkebo 9.1 (bought 9.1, +0.0) → Besara 13.6</td>
-<td id="T_2c34e_row24_col8" class="data row24 col8">Besara 13.6 (bought 13.6, +0.0) → Celina 7.8</td>
-<td id="T_2c34e_row24_col9" class="data row24 col9">Magnusson 4.0 (bought 4.0, +0.0) → Rönnlöf Castegren 4.6</td>
-<td id="T_2c34e_row24_col10" class="data row24 col10">Heintz 9.8 (bought 9.8, +0.0) → Lindberg 8.0</td>
-<td id="T_2c34e_row24_col11" class="data row24 col11">Samuelsen 7.4 (bought 7.4, +0.0) → Hegland 7.7</td>
-<td id="T_2c34e_row24_col12" class="data row24 col12">Djuric 5.9 (bought 5.9, +0.0) → Tenho 5.6</td>
-<td id="T_2c34e_row24_col13" class="data row24 col13"></td>
-<td id="T_2c34e_row24_col14" class="data row24 col14">Ure 8.8 (bought 8.7, +0.1) → Lien 9.5</td>
-<td id="T_2c34e_row24_col15" class="data row24 col15">Tenho 5.7 (bought 5.6, +0.1) → Winther 6.5</td>
-<td id="T_2c34e_row24_col16" class="data row24 col16"></td>
-<td id="T_2c34e_row24_col17" class="data row24 col17">Carlstrand 7.0 (bought 7.0, +0.0) → Lindgren 7.8</td>
-<td id="T_2c34e_row24_col18" class="data row24 col18">Winther 6.5 (bought 6.5, +0.0) → Ståhl 6.3*</td>
-<td id="T_2c34e_row24_col19" class="data row24 col19">Hansen 7.2 (bought 7.2, +0.0) → Heintz 9.9</td>
-<td id="T_2c34e_row24_col20" class="data row24 col20">Heintz 9.9 (bought 9.9, +0.0) → Magnusson 4.4</td>
-<td id="T_2c34e_row24_col21" class="data row24 col21"></td>
+<th id="T_8fe0d_level0_row24" class="row_heading level0 row24" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row24_col0" class="data row24 col0"></td>
+<td id="T_8fe0d_row24_col1" class="data row24 col1"></td>
+<td id="T_8fe0d_row24_col2" class="data row24 col2">Hult 5.5 (bought 5.5, +0.0) → Persson 7.4</td>
+<td id="T_8fe0d_row24_col3" class="data row24 col3"></td>
+<td id="T_8fe0d_row24_col4" class="data row24 col4">Hove 7.0 (bought 7.0, +0.0) → Kruse 4.9</td>
+<td id="T_8fe0d_row24_col5" class="data row24 col5">Bonde 4.4 (bought 4.4, +0.0) → Barslund 4.5</td>
+<td id="T_8fe0d_row24_col6" class="data row24 col6">Bergström 6.5 (bought 6.5, +0.0) → Östman 5.9</td>
+<td id="T_8fe0d_row24_col7" class="data row24 col7">Bjerkebo 9.1 (bought 9.1, +0.0) → Besara 13.6</td>
+<td id="T_8fe0d_row24_col8" class="data row24 col8">Besara 13.6 (bought 13.6, +0.0) → Celina 7.8</td>
+<td id="T_8fe0d_row24_col9" class="data row24 col9">Magnusson 4.0 (bought 4.0, +0.0) → Rönnlöf Castegren 4.6</td>
+<td id="T_8fe0d_row24_col10" class="data row24 col10">Lind 10.0 (bought 10.0, +0.0) → Madjed 8.8</td>
+<td id="T_8fe0d_row24_col11" class="data row24 col11">Samuelsen 7.4 (bought 7.4, +0.0) → Hegland 7.7</td>
+<td id="T_8fe0d_row24_col12" class="data row24 col12">Djuric 5.9 (bought 5.9, +0.0) → Yeboah 5.4</td>
+<td id="T_8fe0d_row24_col13" class="data row24 col13">Lindgren 7.7 (bought 7.7, +0.0) → Larsson 8.5</td>
+<td id="T_8fe0d_row24_col14" class="data row24 col14">Ure 8.8 (bought 8.7, +0.1) → Lien 9.5</td>
+<td id="T_8fe0d_row24_col15" class="data row24 col15">Keita 4.4 (bought 4.4, +0.0) → Zandén 5.0</td>
+<td id="T_8fe0d_row24_col16" class="data row24 col16">de Brienne 5.4 (bought 5.4, +0.0) → Diatara 4.5</td>
+<td id="T_8fe0d_row24_col17" class="data row24 col17">Bjerkebo 9.5 (bought 9.4, +0.1) → Lindberg 8.2</td>
+<td id="T_8fe0d_row24_col18" class="data row24 col18">Anker 5.1 (bought 5.1, +0.0) → Tenho 6.0*</td>
+<td id="T_8fe0d_row24_col19" class="data row24 col19"></td>
+<td id="T_8fe0d_row24_col20" class="data row24 col20">Heintz 9.9 (bought 9.9, +0.0) → Magnusson 4.4</td>
+<td id="T_8fe0d_row24_col21" class="data row24 col21">Bergström 6.2 (bought 6.2, +0.0) → Vasic 7.4</td>
+<td id="T_8fe0d_row24_col22" class="data row24 col22">Vasic 7.4 (bought 7.4, +0.0) → Sever 5.2</td>
+<td id="T_8fe0d_row24_col23" class="data row24 col23">Winther 6.5 (bought 6.3, +0.2) → Wembangomo 5.5</td>
+<td id="T_8fe0d_row24_col24" class="data row24 col24">Söderbäck 6.0 (bought 6.0, +0.0) → Odefalk 5.0</td>
+<td id="T_8fe0d_row24_col25" class="data row24 col25">Odefalk 5.0 (bought 5.0, +0.0) → Kjær 7.5</td>
+<td id="T_8fe0d_row24_col26" class="data row24 col26">Hegland 8.3 (bought 8.3, +0.0) → Bjerkebo 9.2</td>
+<td id="T_8fe0d_row24_col27" class="data row24 col27">Bjerkebo 9.2 (bought 9.2, +0.0) → Lundgren 9.7</td>
+<td id="T_8fe0d_row24_col28" class="data row24 col28">Kouame 5.9 (bought 5.9, +0.0) → Carneil 5.4</td>
+<td id="T_8fe0d_row24_col29" class="data row24 col29">Carneil 5.4 (bought 5.4, +0.0) → Gustafsson 4.7</td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row25" class="row_heading level0 row25" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row25_col0" class="data row25 col0"></td>
-<td id="T_2c34e_row25_col1" class="data row25 col1"></td>
-<td id="T_2c34e_row25_col2" class="data row25 col2">Sundgren 5.0 (bought 5.0, +0.0) → Iqbal 6.0</td>
-<td id="T_2c34e_row25_col3" class="data row25 col3"></td>
-<td id="T_2c34e_row25_col4" class="data row25 col4">Svanbäck 8.0 (bought 8.0, +0.0) → Botheim 9.9</td>
-<td id="T_2c34e_row25_col5" class="data row25 col5">Lushaku 4.9 (bought 4.9, +0.0) → Hegland 7.1</td>
-<td id="T_2c34e_row25_col6" class="data row25 col6"></td>
-<td id="T_2c34e_row25_col7" class="data row25 col7">Lindgren 7.5 (bought 7.5, +0.0) → Ure 8.7</td>
-<td id="T_2c34e_row25_col8" class="data row25 col8">Hegland 7.3 (bought 7.1, +0.2) → Hansen 7.1</td>
-<td id="T_2c34e_row25_col9" class="data row25 col9">Celina 7.8 (bought 7.8, +0.0) → Heintz 9.8</td>
-<td id="T_2c34e_row25_col10" class="data row25 col10">Busuladzic 5.2 (bought 5.2, +0.0) → Samuelsen 7.4</td>
-<td id="T_2c34e_row25_col11" class="data row25 col11">Taonsa 5.6 (bought 5.7, -0.1) → Parker-Price 4.5</td>
-<td id="T_2c34e_row25_col12" class="data row25 col12">Baggesen 4.5 (bought 4.5, +0.0) → Soumah 5.1</td>
-<td id="T_2c34e_row25_col13" class="data row25 col13"></td>
-<td id="T_2c34e_row25_col14" class="data row25 col14"></td>
-<td id="T_2c34e_row25_col15" class="data row25 col15">Bergquist 5.6 (bought 5.6, +0.0) → Renecke 6.0</td>
-<td id="T_2c34e_row25_col16" class="data row25 col16"></td>
-<td id="T_2c34e_row25_col17" class="data row25 col17"></td>
-<td id="T_2c34e_row25_col18" class="data row25 col18">de Brienne 5.4 (bought 5.4, +0.0) → Tenho 6.0*</td>
-<td id="T_2c34e_row25_col19" class="data row25 col19"></td>
-<td id="T_2c34e_row25_col20" class="data row25 col20">Vukojevic 6.1 (bought 6.0, +0.1) → Bergström 6.2</td>
-<td id="T_2c34e_row25_col21" class="data row25 col21"></td>
+<th id="T_8fe0d_level0_row25" class="row_heading level0 row25" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row25_col0" class="data row25 col0"></td>
+<td id="T_8fe0d_row25_col1" class="data row25 col1"></td>
+<td id="T_8fe0d_row25_col2" class="data row25 col2">Sundgren 5.0 (bought 5.0, +0.0) → Iqbal 6.0</td>
+<td id="T_8fe0d_row25_col3" class="data row25 col3"></td>
+<td id="T_8fe0d_row25_col4" class="data row25 col4">Magnusson 5.1 (bought 5.0, +0.1) → Lushaku 4.9</td>
+<td id="T_8fe0d_row25_col5" class="data row25 col5">Lushaku 4.9 (bought 4.9, +0.0) → Hegland 7.1</td>
+<td id="T_8fe0d_row25_col6" class="data row25 col6"></td>
+<td id="T_8fe0d_row25_col7" class="data row25 col7">Lindgren 7.5 (bought 7.5, +0.0) → Ure 8.7</td>
+<td id="T_8fe0d_row25_col8" class="data row25 col8">Hegland 7.3 (bought 7.1, +0.2) → Hansen 7.1</td>
+<td id="T_8fe0d_row25_col9" class="data row25 col9">Celina 7.8 (bought 7.8, +0.0) → Heintz 9.8</td>
+<td id="T_8fe0d_row25_col10" class="data row25 col10">Heintz 9.8 (bought 9.8, +0.0) → Lindberg 8.0</td>
+<td id="T_8fe0d_row25_col11" class="data row25 col11"></td>
+<td id="T_8fe0d_row25_col12" class="data row25 col12">Baggesen 4.5 (bought 4.5, +0.0) → Soumah 5.1</td>
+<td id="T_8fe0d_row25_col13" class="data row25 col13"></td>
+<td id="T_8fe0d_row25_col14" class="data row25 col14"></td>
+<td id="T_8fe0d_row25_col15" class="data row25 col15">Parker-Price 4.5 (bought 4.5, +0.0) → Kamara 6.4</td>
+<td id="T_8fe0d_row25_col16" class="data row25 col16">Sagoe Jr 6.4 (bought 5.9, +0.5) → Hansen 7.2</td>
+<td id="T_8fe0d_row25_col17" class="data row25 col17">Carlstrand 7.0 (bought 7.0, +0.0) → Lindgren 7.8</td>
+<td id="T_8fe0d_row25_col18" class="data row25 col18">Zandén 5.0 (bought 5.0, +0.0) → Une 5.3*</td>
+<td id="T_8fe0d_row25_col19" class="data row25 col19"></td>
+<td id="T_8fe0d_row25_col20" class="data row25 col20">Vukojevic 6.1 (bought 6.0, +0.1) → Bergström 6.2</td>
+<td id="T_8fe0d_row25_col21" class="data row25 col21"></td>
+<td id="T_8fe0d_row25_col22" class="data row25 col22"></td>
+<td id="T_8fe0d_row25_col23" class="data row25 col23">Johansson 5.6 (bought 5.6, +0.0) → Wendin Thomasson 5.4</td>
+<td id="T_8fe0d_row25_col24" class="data row25 col24"></td>
+<td id="T_8fe0d_row25_col25" class="data row25 col25">Simmelhack 6.5 (bought 6.5, +0.0) → Abraham 10.6</td>
+<td id="T_8fe0d_row25_col26" class="data row25 col26">Kjær 7.5 (bought 7.5, +0.0) → Madjed 8.8</td>
+<td id="T_8fe0d_row25_col27" class="data row25 col27"></td>
+<td id="T_8fe0d_row25_col28" class="data row25 col28"></td>
+<td id="T_8fe0d_row25_col29" class="data row25 col29"></td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row26" class="row_heading level0 row26" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row26_col0" class="data row26 col0"></td>
-<td id="T_2c34e_row26_col1" class="data row26 col1"></td>
-<td id="T_2c34e_row26_col2" class="data row26 col2">Ohlsson 5.0 (bought 5.0, +0.0) → Soumah 5.0</td>
-<td id="T_2c34e_row26_col3" class="data row26 col3"></td>
-<td id="T_2c34e_row26_col4" class="data row26 col4">Ladefoged 6.1 (bought 6.0, +0.1) → Lindgren 7.5</td>
-<td id="T_2c34e_row26_col5" class="data row26 col5">Kruse 4.9 (bought 4.9, +0.0) → Milovanovic 5.0</td>
-<td id="T_2c34e_row26_col6" class="data row26 col6"></td>
-<td id="T_2c34e_row26_col7" class="data row26 col7"></td>
-<td id="T_2c34e_row26_col8" class="data row26 col8">Milovanovic 5.0 (bought 5.0, +0.0) → Ascone 5.0</td>
-<td id="T_2c34e_row26_col9" class="data row26 col9">Hansen 7.1 (bought 7.1, +0.0) → Taonsa 5.7</td>
-<td id="T_2c34e_row26_col10" class="data row26 col10">Faraj 6.2 (bought 6.2, +0.0) → Lien 9.2</td>
-<td id="T_2c34e_row26_col11" class="data row26 col11">Lien 9.2 (bought 9.2, +0.0) → Christoffersson 5.7</td>
-<td id="T_2c34e_row26_col12" class="data row26 col12">Lindberg 8.1 (bought 8.0, +0.1) → Bjerkebo 9.4</td>
-<td id="T_2c34e_row26_col13" class="data row26 col13"></td>
-<td id="T_2c34e_row26_col14" class="data row26 col14"></td>
-<td id="T_2c34e_row26_col15" class="data row26 col15">Soumah 5.2 (bought 5.1, +0.1) → de Brienne 5.4</td>
-<td id="T_2c34e_row26_col16" class="data row26 col16"></td>
-<td id="T_2c34e_row26_col17" class="data row26 col17"></td>
-<td id="T_2c34e_row26_col18" class="data row26 col18">Zandén 5.0 (bought 5.0, +0.0) → Une 5.3*</td>
-<td id="T_2c34e_row26_col19" class="data row26 col19"></td>
-<td id="T_2c34e_row26_col20" class="data row26 col20"></td>
-<td id="T_2c34e_row26_col21" class="data row26 col21"></td>
+<th id="T_8fe0d_level0_row26" class="row_heading level0 row26" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row26_col0" class="data row26 col0"></td>
+<td id="T_8fe0d_row26_col1" class="data row26 col1"></td>
+<td id="T_8fe0d_row26_col2" class="data row26 col2">Ohlsson 5.0 (bought 5.0, +0.0) → Soumah 5.0</td>
+<td id="T_8fe0d_row26_col3" class="data row26 col3"></td>
+<td id="T_8fe0d_row26_col4" class="data row26 col4">Svanbäck 8.0 (bought 8.0, +0.0) → Botheim 9.9</td>
+<td id="T_8fe0d_row26_col5" class="data row26 col5">Kruse 4.9 (bought 4.9, +0.0) → Milovanovic 5.0</td>
+<td id="T_8fe0d_row26_col6" class="data row26 col6"></td>
+<td id="T_8fe0d_row26_col7" class="data row26 col7"></td>
+<td id="T_8fe0d_row26_col8" class="data row26 col8">Milovanovic 5.0 (bought 5.0, +0.0) → Ascone 5.0</td>
+<td id="T_8fe0d_row26_col9" class="data row26 col9">Hansen 7.1 (bought 7.1, +0.0) → Zeneli 7.9</td>
+<td id="T_8fe0d_row26_col10" class="data row26 col10">Zeneli 7.9 (bought 7.9, +0.0) → Samuelsen 7.4</td>
+<td id="T_8fe0d_row26_col11" class="data row26 col11"></td>
+<td id="T_8fe0d_row26_col12" class="data row26 col12">Lindberg 8.1 (bought 8.0, +0.1) → Lind 10.2</td>
+<td id="T_8fe0d_row26_col13" class="data row26 col13"></td>
+<td id="T_8fe0d_row26_col14" class="data row26 col14"></td>
+<td id="T_8fe0d_row26_col15" class="data row26 col15">Lien 9.5 (bought 9.5, +0.0) → Carlstrand 7.0</td>
+<td id="T_8fe0d_row26_col16" class="data row26 col16"></td>
+<td id="T_8fe0d_row26_col17" class="data row26 col17"></td>
+<td id="T_8fe0d_row26_col18" class="data row26 col18">Skuseth 4.5 (bought 4.5, +0.0) → Hermannsson 5.0*</td>
+<td id="T_8fe0d_row26_col19" class="data row26 col19"></td>
+<td id="T_8fe0d_row26_col20" class="data row26 col20"></td>
+<td id="T_8fe0d_row26_col21" class="data row26 col21"></td>
+<td id="T_8fe0d_row26_col22" class="data row26 col22"></td>
+<td id="T_8fe0d_row26_col23" class="data row26 col23">Anker 5.1 (bought 5.1, +0.0) → Zandén 5.0</td>
+<td id="T_8fe0d_row26_col24" class="data row26 col24"></td>
+<td id="T_8fe0d_row26_col25" class="data row26 col25">Ekblom 4.9 (bought 4.9, +0.0) → Östman 6.2</td>
+<td id="T_8fe0d_row26_col26" class="data row26 col26"></td>
+<td id="T_8fe0d_row26_col27" class="data row26 col27"></td>
+<td id="T_8fe0d_row26_col28" class="data row26 col28"></td>
+<td id="T_8fe0d_row26_col29" class="data row26 col29"></td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row27" class="row_heading level0 row27" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row27_col0" class="data row27 col0"></td>
-<td id="T_2c34e_row27_col1" class="data row27 col1"></td>
-<td id="T_2c34e_row27_col2" class="data row27 col2">Dyrestam 4.5 (bought 4.5, +0.0) → Anker 5.0</td>
-<td id="T_2c34e_row27_col3" class="data row27 col3"></td>
-<td id="T_2c34e_row27_col4" class="data row27 col4"></td>
-<td id="T_2c34e_row27_col5" class="data row27 col5"></td>
-<td id="T_2c34e_row27_col6" class="data row27 col6"></td>
-<td id="T_2c34e_row27_col7" class="data row27 col7"></td>
-<td id="T_2c34e_row27_col8" class="data row27 col8"></td>
-<td id="T_2c34e_row27_col9" class="data row27 col9">Ascone 5.0 (bought 5.0, +0.0) → Busuladzic 5.2</td>
-<td id="T_2c34e_row27_col10" class="data row27 col10"></td>
-<td id="T_2c34e_row27_col11" class="data row27 col11"></td>
-<td id="T_2c34e_row27_col12" class="data row27 col12">Hegland 7.7 (bought 7.7, +0.0) → Madjed 8.8</td>
-<td id="T_2c34e_row27_col13" class="data row27 col13"></td>
-<td id="T_2c34e_row27_col14" class="data row27 col14"></td>
-<td id="T_2c34e_row27_col15" class="data row27 col15">Anker 5.1 (bought 5.1, +0.0) → Zandén 5.0</td>
-<td id="T_2c34e_row27_col16" class="data row27 col16"></td>
-<td id="T_2c34e_row27_col17" class="data row27 col17"></td>
-<td id="T_2c34e_row27_col18" class="data row27 col18">Diatara 4.5 (bought 4.5, +0.0) → Hermannsson 5.0*</td>
-<td id="T_2c34e_row27_col19" class="data row27 col19"></td>
-<td id="T_2c34e_row27_col20" class="data row27 col20"></td>
-<td id="T_2c34e_row27_col21" class="data row27 col21"></td>
+<th id="T_8fe0d_level0_row27" class="row_heading level0 row27" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row27_col0" class="data row27 col0"></td>
+<td id="T_8fe0d_row27_col1" class="data row27 col1"></td>
+<td id="T_8fe0d_row27_col2" class="data row27 col2">Dyrestam 4.5 (bought 4.5, +0.0) → Anker 5.0</td>
+<td id="T_8fe0d_row27_col3" class="data row27 col3"></td>
+<td id="T_8fe0d_row27_col4" class="data row27 col4">Ladefoged 6.1 (bought 6.0, +0.1) → Lindgren 7.5</td>
+<td id="T_8fe0d_row27_col5" class="data row27 col5"></td>
+<td id="T_8fe0d_row27_col6" class="data row27 col6"></td>
+<td id="T_8fe0d_row27_col7" class="data row27 col7"></td>
+<td id="T_8fe0d_row27_col8" class="data row27 col8"></td>
+<td id="T_8fe0d_row27_col9" class="data row27 col9">Ascone 5.0 (bought 5.0, +0.0) → Taonsa 5.7</td>
+<td id="T_8fe0d_row27_col10" class="data row27 col10"></td>
+<td id="T_8fe0d_row27_col11" class="data row27 col11"></td>
+<td id="T_8fe0d_row27_col12" class="data row27 col12">Botheim 9.9 (bought 9.9, +0.0) → Lindgren 7.7</td>
+<td id="T_8fe0d_row27_col13" class="data row27 col13"></td>
+<td id="T_8fe0d_row27_col14" class="data row27 col14"></td>
+<td id="T_8fe0d_row27_col15" class="data row27 col15">Christoffersson 5.7 (bought 5.7, +0.0) → Vukojevic 6.0</td>
+<td id="T_8fe0d_row27_col16" class="data row27 col16"></td>
+<td id="T_8fe0d_row27_col17" class="data row27 col17"></td>
+<td id="T_8fe0d_row27_col18" class="data row27 col18">Lind 10.4 (bought 10.2, +0.2) → Niklasson Petrovic 7.4*</td>
+<td id="T_8fe0d_row27_col19" class="data row27 col19"></td>
+<td id="T_8fe0d_row27_col20" class="data row27 col20"></td>
+<td id="T_8fe0d_row27_col21" class="data row27 col21"></td>
+<td id="T_8fe0d_row27_col22" class="data row27 col22"></td>
+<td id="T_8fe0d_row27_col23" class="data row27 col23">Rönnlöf Castegren 4.9 (bought 4.9, +0.0) → Gregor 4.7</td>
+<td id="T_8fe0d_row27_col24" class="data row27 col24"></td>
+<td id="T_8fe0d_row27_col25" class="data row27 col25"></td>
+<td id="T_8fe0d_row27_col26" class="data row27 col26"></td>
+<td id="T_8fe0d_row27_col27" class="data row27 col27"></td>
+<td id="T_8fe0d_row27_col28" class="data row27 col28"></td>
+<td id="T_8fe0d_row27_col29" class="data row27 col29"></td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row28" class="row_heading level0 row28" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row28_col0" class="data row28 col0"></td>
-<td id="T_2c34e_row28_col1" class="data row28 col1"></td>
-<td id="T_2c34e_row28_col2" class="data row28 col2">Andreasson 4.5 (bought 4.5, +0.0) → Jansson 4.5</td>
-<td id="T_2c34e_row28_col3" class="data row28 col3"></td>
-<td id="T_2c34e_row28_col4" class="data row28 col4"></td>
-<td id="T_2c34e_row28_col5" class="data row28 col5"></td>
-<td id="T_2c34e_row28_col6" class="data row28 col6"></td>
-<td id="T_2c34e_row28_col7" class="data row28 col7"></td>
-<td id="T_2c34e_row28_col8" class="data row28 col8"></td>
-<td id="T_2c34e_row28_col9" class="data row28 col9">Östman 5.9 (bought 5.9, +0.0) → Faraj 6.2</td>
-<td id="T_2c34e_row28_col10" class="data row28 col10"></td>
-<td id="T_2c34e_row28_col11" class="data row28 col11"></td>
-<td id="T_2c34e_row28_col12" class="data row28 col12">Botheim 9.9 (bought 9.9, +0.0) → Lindgren 7.7</td>
-<td id="T_2c34e_row28_col13" class="data row28 col13"></td>
-<td id="T_2c34e_row28_col14" class="data row28 col14"></td>
-<td id="T_2c34e_row28_col15" class="data row28 col15">Keita 4.4 (bought 4.4, +0.0) → Diatara 4.5</td>
-<td id="T_2c34e_row28_col16" class="data row28 col16"></td>
-<td id="T_2c34e_row28_col17" class="data row28 col17"></td>
-<td id="T_2c34e_row28_col18" class="data row28 col18">Lind 10.3 (bought 10.0, +0.3) → Niklasson Petrovic 7.4*</td>
-<td id="T_2c34e_row28_col19" class="data row28 col19"></td>
-<td id="T_2c34e_row28_col20" class="data row28 col20"></td>
-<td id="T_2c34e_row28_col21" class="data row28 col21"></td>
+<th id="T_8fe0d_level0_row28" class="row_heading level0 row28" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row28_col0" class="data row28 col0"></td>
+<td id="T_8fe0d_row28_col1" class="data row28 col1"></td>
+<td id="T_8fe0d_row28_col2" class="data row28 col2">Andreasson 4.5 (bought 4.5, +0.0) → Jansson 4.5</td>
+<td id="T_8fe0d_row28_col3" class="data row28 col3"></td>
+<td id="T_8fe0d_row28_col4" class="data row28 col4"></td>
+<td id="T_8fe0d_row28_col5" class="data row28 col5"></td>
+<td id="T_8fe0d_row28_col6" class="data row28 col6"></td>
+<td id="T_8fe0d_row28_col7" class="data row28 col7"></td>
+<td id="T_8fe0d_row28_col8" class="data row28 col8"></td>
+<td id="T_8fe0d_row28_col9" class="data row28 col9">Östman 5.9 (bought 5.9, +0.0) → Christoffersson 5.7</td>
+<td id="T_8fe0d_row28_col10" class="data row28 col10"></td>
+<td id="T_8fe0d_row28_col11" class="data row28 col11"></td>
+<td id="T_8fe0d_row28_col12" class="data row28 col12"></td>
+<td id="T_8fe0d_row28_col13" class="data row28 col13"></td>
+<td id="T_8fe0d_row28_col14" class="data row28 col14"></td>
+<td id="T_8fe0d_row28_col15" class="data row28 col15"></td>
+<td id="T_8fe0d_row28_col16" class="data row28 col16"></td>
+<td id="T_8fe0d_row28_col17" class="data row28 col17"></td>
+<td id="T_8fe0d_row28_col18" class="data row28 col18">Lindberg 8.2 (bought 8.2, +0.0) → Okkels 7.2*</td>
+<td id="T_8fe0d_row28_col19" class="data row28 col19"></td>
+<td id="T_8fe0d_row28_col20" class="data row28 col20"></td>
+<td id="T_8fe0d_row28_col21" class="data row28 col21"></td>
+<td id="T_8fe0d_row28_col22" class="data row28 col22"></td>
+<td id="T_8fe0d_row28_col23" class="data row28 col23">Lindberg 8.4 (bought 8.2, +0.2) → Rygaard 8.4</td>
+<td id="T_8fe0d_row28_col24" class="data row28 col24"></td>
+<td id="T_8fe0d_row28_col25" class="data row28 col25"></td>
+<td id="T_8fe0d_row28_col26" class="data row28 col26"></td>
+<td id="T_8fe0d_row28_col27" class="data row28 col27"></td>
+<td id="T_8fe0d_row28_col28" class="data row28 col28"></td>
+<td id="T_8fe0d_row28_col29" class="data row28 col29"></td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row29" class="row_heading level0 row29" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row29_col0" class="data row29 col0"></td>
-<td id="T_2c34e_row29_col1" class="data row29 col1"></td>
-<td id="T_2c34e_row29_col2" class="data row29 col2">Besara 13.5 (bought 13.5, +0.0) → Lind 10.0</td>
-<td id="T_2c34e_row29_col3" class="data row29 col3"></td>
-<td id="T_2c34e_row29_col4" class="data row29 col4"></td>
-<td id="T_2c34e_row29_col5" class="data row29 col5"></td>
-<td id="T_2c34e_row29_col6" class="data row29 col6"></td>
-<td id="T_2c34e_row29_col7" class="data row29 col7"></td>
-<td id="T_2c34e_row29_col8" class="data row29 col8"></td>
-<td id="T_2c34e_row29_col9" class="data row29 col9"></td>
-<td id="T_2c34e_row29_col10" class="data row29 col10"></td>
-<td id="T_2c34e_row29_col11" class="data row29 col11"></td>
-<td id="T_2c34e_row29_col12" class="data row29 col12"></td>
-<td id="T_2c34e_row29_col13" class="data row29 col13"></td>
-<td id="T_2c34e_row29_col14" class="data row29 col14"></td>
-<td id="T_2c34e_row29_col15" class="data row29 col15">Haksabanovic 9.9 (bought 9.9, +0.0) → Hansen 7.2</td>
-<td id="T_2c34e_row29_col16" class="data row29 col16"></td>
-<td id="T_2c34e_row29_col17" class="data row29 col17"></td>
-<td id="T_2c34e_row29_col18" class="data row29 col18">Lindberg 8.3 (bought 8.3, +0.0) → Okkels 7.2*</td>
-<td id="T_2c34e_row29_col19" class="data row29 col19"></td>
-<td id="T_2c34e_row29_col20" class="data row29 col20"></td>
-<td id="T_2c34e_row29_col21" class="data row29 col21"></td>
+<th id="T_8fe0d_level0_row29" class="row_heading level0 row29" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row29_col0" class="data row29 col0"></td>
+<td id="T_8fe0d_row29_col1" class="data row29 col1"></td>
+<td id="T_8fe0d_row29_col2" class="data row29 col2">Olsson 7.0 (bought 7.0, +0.0) → Lind 10.0</td>
+<td id="T_8fe0d_row29_col3" class="data row29 col3"></td>
+<td id="T_8fe0d_row29_col4" class="data row29 col4"></td>
+<td id="T_8fe0d_row29_col5" class="data row29 col5"></td>
+<td id="T_8fe0d_row29_col6" class="data row29 col6"></td>
+<td id="T_8fe0d_row29_col7" class="data row29 col7"></td>
+<td id="T_8fe0d_row29_col8" class="data row29 col8"></td>
+<td id="T_8fe0d_row29_col9" class="data row29 col9"></td>
+<td id="T_8fe0d_row29_col10" class="data row29 col10"></td>
+<td id="T_8fe0d_row29_col11" class="data row29 col11"></td>
+<td id="T_8fe0d_row29_col12" class="data row29 col12"></td>
+<td id="T_8fe0d_row29_col13" class="data row29 col13"></td>
+<td id="T_8fe0d_row29_col14" class="data row29 col14"></td>
+<td id="T_8fe0d_row29_col15" class="data row29 col15"></td>
+<td id="T_8fe0d_row29_col16" class="data row29 col16"></td>
+<td id="T_8fe0d_row29_col17" class="data row29 col17"></td>
+<td id="T_8fe0d_row29_col18" class="data row29 col18">Hansen 7.2 (bought 7.2, +0.0) → Åslund 6.6*</td>
+<td id="T_8fe0d_row29_col19" class="data row29 col19"></td>
+<td id="T_8fe0d_row29_col20" class="data row29 col20"></td>
+<td id="T_8fe0d_row29_col21" class="data row29 col21"></td>
+<td id="T_8fe0d_row29_col22" class="data row29 col22"></td>
+<td id="T_8fe0d_row29_col23" class="data row29 col23">Hegland 8.0 (bought 7.7, +0.3) → Persson 7.2</td>
+<td id="T_8fe0d_row29_col24" class="data row29 col24"></td>
+<td id="T_8fe0d_row29_col25" class="data row29 col25"></td>
+<td id="T_8fe0d_row29_col26" class="data row29 col26"></td>
+<td id="T_8fe0d_row29_col27" class="data row29 col27"></td>
+<td id="T_8fe0d_row29_col28" class="data row29 col28"></td>
+<td id="T_8fe0d_row29_col29" class="data row29 col29"></td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row30" class="row_heading level0 row30" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row30_col0" class="data row30 col0"></td>
-<td id="T_2c34e_row30_col1" class="data row30 col1"></td>
-<td id="T_2c34e_row30_col2" class="data row30 col2">Olsson 7.0 (bought 7.0, +0.0) → Haksabanovic 9.5</td>
-<td id="T_2c34e_row30_col3" class="data row30 col3"></td>
-<td id="T_2c34e_row30_col4" class="data row30 col4"></td>
-<td id="T_2c34e_row30_col5" class="data row30 col5"></td>
-<td id="T_2c34e_row30_col6" class="data row30 col6"></td>
-<td id="T_2c34e_row30_col7" class="data row30 col7"></td>
-<td id="T_2c34e_row30_col8" class="data row30 col8"></td>
-<td id="T_2c34e_row30_col9" class="data row30 col9"></td>
-<td id="T_2c34e_row30_col10" class="data row30 col10"></td>
-<td id="T_2c34e_row30_col11" class="data row30 col11"></td>
-<td id="T_2c34e_row30_col12" class="data row30 col12"></td>
-<td id="T_2c34e_row30_col13" class="data row30 col13"></td>
-<td id="T_2c34e_row30_col14" class="data row30 col14"></td>
-<td id="T_2c34e_row30_col15" class="data row30 col15">Parker-Price 4.5 (bought 4.5, +0.0) → Kamara 6.4</td>
-<td id="T_2c34e_row30_col16" class="data row30 col16"></td>
-<td id="T_2c34e_row30_col17" class="data row30 col17"></td>
-<td id="T_2c34e_row30_col18" class="data row30 col18">Hansen 7.2 (bought 7.2, +0.0) → Åslund 6.6*</td>
-<td id="T_2c34e_row30_col19" class="data row30 col19"></td>
-<td id="T_2c34e_row30_col20" class="data row30 col20"></td>
-<td id="T_2c34e_row30_col21" class="data row30 col21"></td>
+<th id="T_8fe0d_level0_row30" class="row_heading level0 row30" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row30_col0" class="data row30 col0"></td>
+<td id="T_8fe0d_row30_col1" class="data row30 col1"></td>
+<td id="T_8fe0d_row30_col2" class="data row30 col2">Hansen 7.0 (bought 7.0, +0.0) → Haksabanovic 9.5</td>
+<td id="T_8fe0d_row30_col3" class="data row30 col3"></td>
+<td id="T_8fe0d_row30_col4" class="data row30 col4"></td>
+<td id="T_8fe0d_row30_col5" class="data row30 col5"></td>
+<td id="T_8fe0d_row30_col6" class="data row30 col6"></td>
+<td id="T_8fe0d_row30_col7" class="data row30 col7"></td>
+<td id="T_8fe0d_row30_col8" class="data row30 col8"></td>
+<td id="T_8fe0d_row30_col9" class="data row30 col9"></td>
+<td id="T_8fe0d_row30_col10" class="data row30 col10"></td>
+<td id="T_8fe0d_row30_col11" class="data row30 col11"></td>
+<td id="T_8fe0d_row30_col12" class="data row30 col12"></td>
+<td id="T_8fe0d_row30_col13" class="data row30 col13"></td>
+<td id="T_8fe0d_row30_col14" class="data row30 col14"></td>
+<td id="T_8fe0d_row30_col15" class="data row30 col15"></td>
+<td id="T_8fe0d_row30_col16" class="data row30 col16"></td>
+<td id="T_8fe0d_row30_col17" class="data row30 col17"></td>
+<td id="T_8fe0d_row30_col18" class="data row30 col18">Kamara 6.5 (bought 6.4, +0.1) → Kenndal 3.9*</td>
+<td id="T_8fe0d_row30_col19" class="data row30 col19"></td>
+<td id="T_8fe0d_row30_col20" class="data row30 col20"></td>
+<td id="T_8fe0d_row30_col21" class="data row30 col21"></td>
+<td id="T_8fe0d_row30_col22" class="data row30 col22"></td>
+<td id="T_8fe0d_row30_col23" class="data row30 col23">Hove 7.1 (bought 7.1, +0.0) → Söderbäck 6.0</td>
+<td id="T_8fe0d_row30_col24" class="data row30 col24"></td>
+<td id="T_8fe0d_row30_col25" class="data row30 col25"></td>
+<td id="T_8fe0d_row30_col26" class="data row30 col26"></td>
+<td id="T_8fe0d_row30_col27" class="data row30 col27"></td>
+<td id="T_8fe0d_row30_col28" class="data row30 col28"></td>
+<td id="T_8fe0d_row30_col29" class="data row30 col29"></td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row31" class="row_heading level0 row31" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row31_col0" class="data row31 col0"></td>
-<td id="T_2c34e_row31_col1" class="data row31 col1"></td>
-<td id="T_2c34e_row31_col2" class="data row31 col2">Hansen 7.0 (bought 7.0, +0.0) → Hove 7.0</td>
-<td id="T_2c34e_row31_col3" class="data row31 col3"></td>
-<td id="T_2c34e_row31_col4" class="data row31 col4"></td>
-<td id="T_2c34e_row31_col5" class="data row31 col5"></td>
-<td id="T_2c34e_row31_col6" class="data row31 col6"></td>
-<td id="T_2c34e_row31_col7" class="data row31 col7"></td>
-<td id="T_2c34e_row31_col8" class="data row31 col8"></td>
-<td id="T_2c34e_row31_col9" class="data row31 col9"></td>
-<td id="T_2c34e_row31_col10" class="data row31 col10"></td>
-<td id="T_2c34e_row31_col11" class="data row31 col11"></td>
-<td id="T_2c34e_row31_col12" class="data row31 col12"></td>
-<td id="T_2c34e_row31_col13" class="data row31 col13"></td>
-<td id="T_2c34e_row31_col14" class="data row31 col14"></td>
-<td id="T_2c34e_row31_col15" class="data row31 col15">Lien 9.5 (bought 9.5, +0.0) → Carlstrand 7.0</td>
-<td id="T_2c34e_row31_col16" class="data row31 col16"></td>
-<td id="T_2c34e_row31_col17" class="data row31 col17"></td>
-<td id="T_2c34e_row31_col18" class="data row31 col18">Kamara 6.5 (bought 6.4, +0.1) → Andersson 3.9*</td>
-<td id="T_2c34e_row31_col19" class="data row31 col19"></td>
-<td id="T_2c34e_row31_col20" class="data row31 col20"></td>
-<td id="T_2c34e_row31_col21" class="data row31 col21"></td>
+<th id="T_8fe0d_level0_row31" class="row_heading level0 row31" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row31_col0" class="data row31 col0"></td>
+<td id="T_8fe0d_row31_col1" class="data row31 col1"></td>
+<td id="T_8fe0d_row31_col2" class="data row31 col2">Yohanna 6.6 (bought 6.5, +0.1) → Hove 7.0</td>
+<td id="T_8fe0d_row31_col3" class="data row31 col3"></td>
+<td id="T_8fe0d_row31_col4" class="data row31 col4"></td>
+<td id="T_8fe0d_row31_col5" class="data row31 col5"></td>
+<td id="T_8fe0d_row31_col6" class="data row31 col6"></td>
+<td id="T_8fe0d_row31_col7" class="data row31 col7"></td>
+<td id="T_8fe0d_row31_col8" class="data row31 col8"></td>
+<td id="T_8fe0d_row31_col9" class="data row31 col9"></td>
+<td id="T_8fe0d_row31_col10" class="data row31 col10"></td>
+<td id="T_8fe0d_row31_col11" class="data row31 col11"></td>
+<td id="T_8fe0d_row31_col12" class="data row31 col12"></td>
+<td id="T_8fe0d_row31_col13" class="data row31 col13"></td>
+<td id="T_8fe0d_row31_col14" class="data row31 col14"></td>
+<td id="T_8fe0d_row31_col15" class="data row31 col15"></td>
+<td id="T_8fe0d_row31_col16" class="data row31 col16"></td>
+<td id="T_8fe0d_row31_col17" class="data row31 col17"></td>
+<td id="T_8fe0d_row31_col18" class="data row31 col18">Larsson 8.6 (bought 8.5, +0.1) → Lien 10.0*</td>
+<td id="T_8fe0d_row31_col19" class="data row31 col19"></td>
+<td id="T_8fe0d_row31_col20" class="data row31 col20"></td>
+<td id="T_8fe0d_row31_col21" class="data row31 col21"></td>
+<td id="T_8fe0d_row31_col22" class="data row31 col22"></td>
+<td id="T_8fe0d_row31_col23" class="data row31 col23">Kurochkin 5.3 (bought 5.3, +0.0) → Kouame 5.9</td>
+<td id="T_8fe0d_row31_col24" class="data row31 col24"></td>
+<td id="T_8fe0d_row31_col25" class="data row31 col25"></td>
+<td id="T_8fe0d_row31_col26" class="data row31 col26"></td>
+<td id="T_8fe0d_row31_col27" class="data row31 col27"></td>
+<td id="T_8fe0d_row31_col28" class="data row31 col28"></td>
+<td id="T_8fe0d_row31_col29" class="data row31 col29"></td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row32" class="row_heading level0 row32" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row32_col0" class="data row32 col0"></td>
-<td id="T_2c34e_row32_col1" class="data row32 col1"></td>
-<td id="T_2c34e_row32_col2" class="data row32 col2">Yohanna 6.6 (bought 6.5, +0.1) → Magnusson 5.0</td>
-<td id="T_2c34e_row32_col3" class="data row32 col3"></td>
-<td id="T_2c34e_row32_col4" class="data row32 col4"></td>
-<td id="T_2c34e_row32_col5" class="data row32 col5"></td>
-<td id="T_2c34e_row32_col6" class="data row32 col6"></td>
-<td id="T_2c34e_row32_col7" class="data row32 col7"></td>
-<td id="T_2c34e_row32_col8" class="data row32 col8"></td>
-<td id="T_2c34e_row32_col9" class="data row32 col9"></td>
-<td id="T_2c34e_row32_col10" class="data row32 col10"></td>
-<td id="T_2c34e_row32_col11" class="data row32 col11"></td>
-<td id="T_2c34e_row32_col12" class="data row32 col12"></td>
-<td id="T_2c34e_row32_col13" class="data row32 col13"></td>
-<td id="T_2c34e_row32_col14" class="data row32 col14"></td>
-<td id="T_2c34e_row32_col15" class="data row32 col15">Christoffersson 5.7 (bought 5.7, +0.0) → Vukojevic 6.0</td>
-<td id="T_2c34e_row32_col16" class="data row32 col16"></td>
-<td id="T_2c34e_row32_col17" class="data row32 col17"></td>
-<td id="T_2c34e_row32_col18" class="data row32 col18">Larsson 8.6 (bought 8.5, +0.1) → Lien 10.0*</td>
-<td id="T_2c34e_row32_col19" class="data row32 col19"></td>
-<td id="T_2c34e_row32_col20" class="data row32 col20"></td>
-<td id="T_2c34e_row32_col21" class="data row32 col21"></td>
+<th id="T_8fe0d_level0_row32" class="row_heading level0 row32" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row32_col0" class="data row32 col0"></td>
+<td id="T_8fe0d_row32_col1" class="data row32 col1"></td>
+<td id="T_8fe0d_row32_col2" class="data row32 col2">Abraham 10.1 (bought 10.0, +0.1) → Vasic 7.4</td>
+<td id="T_8fe0d_row32_col3" class="data row32 col3"></td>
+<td id="T_8fe0d_row32_col4" class="data row32 col4"></td>
+<td id="T_8fe0d_row32_col5" class="data row32 col5"></td>
+<td id="T_8fe0d_row32_col6" class="data row32 col6"></td>
+<td id="T_8fe0d_row32_col7" class="data row32 col7"></td>
+<td id="T_8fe0d_row32_col8" class="data row32 col8"></td>
+<td id="T_8fe0d_row32_col9" class="data row32 col9"></td>
+<td id="T_8fe0d_row32_col10" class="data row32 col10"></td>
+<td id="T_8fe0d_row32_col11" class="data row32 col11"></td>
+<td id="T_8fe0d_row32_col12" class="data row32 col12"></td>
+<td id="T_8fe0d_row32_col13" class="data row32 col13"></td>
+<td id="T_8fe0d_row32_col14" class="data row32 col14"></td>
+<td id="T_8fe0d_row32_col15" class="data row32 col15"></td>
+<td id="T_8fe0d_row32_col16" class="data row32 col16"></td>
+<td id="T_8fe0d_row32_col17" class="data row32 col17"></td>
+<td id="T_8fe0d_row32_col18" class="data row32 col18">Lindgren 7.8 (bought 7.8, +0.0) → Nnamani 4.2*</td>
+<td id="T_8fe0d_row32_col19" class="data row32 col19"></td>
+<td id="T_8fe0d_row32_col20" class="data row32 col20"></td>
+<td id="T_8fe0d_row32_col21" class="data row32 col21"></td>
+<td id="T_8fe0d_row32_col22" class="data row32 col22"></td>
+<td id="T_8fe0d_row32_col23" class="data row32 col23">Svanbäck 7.9 (bought 7.9, +0.0) → Simmelhack 6.5</td>
+<td id="T_8fe0d_row32_col24" class="data row32 col24"></td>
+<td id="T_8fe0d_row32_col25" class="data row32 col25"></td>
+<td id="T_8fe0d_row32_col26" class="data row32 col26"></td>
+<td id="T_8fe0d_row32_col27" class="data row32 col27"></td>
+<td id="T_8fe0d_row32_col28" class="data row32 col28"></td>
+<td id="T_8fe0d_row32_col29" class="data row32 col29"></td>
 </tr>
 <tr class="even">
-<th id="T_2c34e_level0_row33" class="row_heading level0 row33" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row33_col0" class="data row33 col0"></td>
-<td id="T_2c34e_row33_col1" class="data row33 col1"></td>
-<td id="T_2c34e_row33_col2" class="data row33 col2">Lien 9.0 (bought 9.0, +0.0) → Vasic 7.4</td>
-<td id="T_2c34e_row33_col3" class="data row33 col3"></td>
-<td id="T_2c34e_row33_col4" class="data row33 col4"></td>
-<td id="T_2c34e_row33_col5" class="data row33 col5"></td>
-<td id="T_2c34e_row33_col6" class="data row33 col6"></td>
-<td id="T_2c34e_row33_col7" class="data row33 col7"></td>
-<td id="T_2c34e_row33_col8" class="data row33 col8"></td>
-<td id="T_2c34e_row33_col9" class="data row33 col9"></td>
-<td id="T_2c34e_row33_col10" class="data row33 col10"></td>
-<td id="T_2c34e_row33_col11" class="data row33 col11"></td>
-<td id="T_2c34e_row33_col12" class="data row33 col12"></td>
-<td id="T_2c34e_row33_col13" class="data row33 col13"></td>
-<td id="T_2c34e_row33_col14" class="data row33 col14"></td>
-<td id="T_2c34e_row33_col15" class="data row33 col15"></td>
-<td id="T_2c34e_row33_col16" class="data row33 col16"></td>
-<td id="T_2c34e_row33_col17" class="data row33 col17"></td>
-<td id="T_2c34e_row33_col18" class="data row33 col18">Lindgren 7.8 (bought 7.8, +0.0) → Nnamani 4.2*</td>
-<td id="T_2c34e_row33_col19" class="data row33 col19"></td>
-<td id="T_2c34e_row33_col20" class="data row33 col20"></td>
-<td id="T_2c34e_row33_col21" class="data row33 col21"></td>
+<th id="T_8fe0d_level0_row33" class="row_heading level0 row33" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row33_col0" class="data row33 col0"></td>
+<td id="T_8fe0d_row33_col1" class="data row33 col1"></td>
+<td id="T_8fe0d_row33_col2" class="data row33 col2">Lien 9.0 (bought 9.0, +0.0) → Bergström 6.5</td>
+<td id="T_8fe0d_row33_col3" class="data row33 col3"></td>
+<td id="T_8fe0d_row33_col4" class="data row33 col4"></td>
+<td id="T_8fe0d_row33_col5" class="data row33 col5"></td>
+<td id="T_8fe0d_row33_col6" class="data row33 col6"></td>
+<td id="T_8fe0d_row33_col7" class="data row33 col7"></td>
+<td id="T_8fe0d_row33_col8" class="data row33 col8"></td>
+<td id="T_8fe0d_row33_col9" class="data row33 col9"></td>
+<td id="T_8fe0d_row33_col10" class="data row33 col10"></td>
+<td id="T_8fe0d_row33_col11" class="data row33 col11"></td>
+<td id="T_8fe0d_row33_col12" class="data row33 col12"></td>
+<td id="T_8fe0d_row33_col13" class="data row33 col13"></td>
+<td id="T_8fe0d_row33_col14" class="data row33 col14"></td>
+<td id="T_8fe0d_row33_col15" class="data row33 col15"></td>
+<td id="T_8fe0d_row33_col16" class="data row33 col16"></td>
+<td id="T_8fe0d_row33_col17" class="data row33 col17"></td>
+<td id="T_8fe0d_row33_col18" class="data row33 col18">Vukojevic 6.0 (bought 6.0, +0.0) → Arvidsson 4.2*</td>
+<td id="T_8fe0d_row33_col19" class="data row33 col19"></td>
+<td id="T_8fe0d_row33_col20" class="data row33 col20"></td>
+<td id="T_8fe0d_row33_col21" class="data row33 col21"></td>
+<td id="T_8fe0d_row33_col22" class="data row33 col22"></td>
+<td id="T_8fe0d_row33_col23" class="data row33 col23">Östman 5.9 (bought 5.9, +0.0) → Tyrén 5.2</td>
+<td id="T_8fe0d_row33_col24" class="data row33 col24"></td>
+<td id="T_8fe0d_row33_col25" class="data row33 col25"></td>
+<td id="T_8fe0d_row33_col26" class="data row33 col26"></td>
+<td id="T_8fe0d_row33_col27" class="data row33 col27"></td>
+<td id="T_8fe0d_row33_col28" class="data row33 col28"></td>
+<td id="T_8fe0d_row33_col29" class="data row33 col29"></td>
 </tr>
 <tr class="odd">
-<th id="T_2c34e_level0_row34" class="row_heading level0 row34" data-quarto-table-cell-role="th"></th>
-<td id="T_2c34e_row34_col0" class="data row34 col0"></td>
-<td id="T_2c34e_row34_col1" class="data row34 col1"></td>
-<td id="T_2c34e_row34_col2" class="data row34 col2">Silverholt 6.5 (bought 6.5, +0.0) → Bergström 6.5</td>
-<td id="T_2c34e_row34_col3" class="data row34 col3"></td>
-<td id="T_2c34e_row34_col4" class="data row34 col4"></td>
-<td id="T_2c34e_row34_col5" class="data row34 col5"></td>
-<td id="T_2c34e_row34_col6" class="data row34 col6"></td>
-<td id="T_2c34e_row34_col7" class="data row34 col7"></td>
-<td id="T_2c34e_row34_col8" class="data row34 col8"></td>
-<td id="T_2c34e_row34_col9" class="data row34 col9"></td>
-<td id="T_2c34e_row34_col10" class="data row34 col10"></td>
-<td id="T_2c34e_row34_col11" class="data row34 col11"></td>
-<td id="T_2c34e_row34_col12" class="data row34 col12"></td>
-<td id="T_2c34e_row34_col13" class="data row34 col13"></td>
-<td id="T_2c34e_row34_col14" class="data row34 col14"></td>
-<td id="T_2c34e_row34_col15" class="data row34 col15"></td>
-<td id="T_2c34e_row34_col16" class="data row34 col16"></td>
-<td id="T_2c34e_row34_col17" class="data row34 col17"></td>
-<td id="T_2c34e_row34_col18" class="data row34 col18">Vukojevic 6.0 (bought 6.0, +0.0) → Diallo 4.2*</td>
-<td id="T_2c34e_row34_col19" class="data row34 col19"></td>
-<td id="T_2c34e_row34_col20" class="data row34 col20"></td>
-<td id="T_2c34e_row34_col21" class="data row34 col21"></td>
+<th id="T_8fe0d_level0_row34" class="row_heading level0 row34" data-quarto-table-cell-role="th"></th>
+<td id="T_8fe0d_row34_col0" class="data row34 col0"></td>
+<td id="T_8fe0d_row34_col1" class="data row34 col1"></td>
+<td id="T_8fe0d_row34_col2" class="data row34 col2"></td>
+<td id="T_8fe0d_row34_col3" class="data row34 col3"></td>
+<td id="T_8fe0d_row34_col4" class="data row34 col4"></td>
+<td id="T_8fe0d_row34_col5" class="data row34 col5"></td>
+<td id="T_8fe0d_row34_col6" class="data row34 col6"></td>
+<td id="T_8fe0d_row34_col7" class="data row34 col7"></td>
+<td id="T_8fe0d_row34_col8" class="data row34 col8"></td>
+<td id="T_8fe0d_row34_col9" class="data row34 col9"></td>
+<td id="T_8fe0d_row34_col10" class="data row34 col10"></td>
+<td id="T_8fe0d_row34_col11" class="data row34 col11"></td>
+<td id="T_8fe0d_row34_col12" class="data row34 col12"></td>
+<td id="T_8fe0d_row34_col13" class="data row34 col13"></td>
+<td id="T_8fe0d_row34_col14" class="data row34 col14"></td>
+<td id="T_8fe0d_row34_col15" class="data row34 col15"></td>
+<td id="T_8fe0d_row34_col16" class="data row34 col16"></td>
+<td id="T_8fe0d_row34_col17" class="data row34 col17"></td>
+<td id="T_8fe0d_row34_col18" class="data row34 col18"></td>
+<td id="T_8fe0d_row34_col19" class="data row34 col19"></td>
+<td id="T_8fe0d_row34_col20" class="data row34 col20"></td>
+<td id="T_8fe0d_row34_col21" class="data row34 col21"></td>
+<td id="T_8fe0d_row34_col22" class="data row34 col22"></td>
+<td id="T_8fe0d_row34_col23" class="data row34 col23">Sever 5.2 (bought 5.2, +0.0) → Ekblom 4.9</td>
+<td id="T_8fe0d_row34_col24" class="data row34 col24"></td>
+<td id="T_8fe0d_row34_col25" class="data row34 col25"></td>
+<td id="T_8fe0d_row34_col26" class="data row34 col26"></td>
+<td id="T_8fe0d_row34_col27" class="data row34 col27"></td>
+<td id="T_8fe0d_row34_col28" class="data row34 col28"></td>
+<td id="T_8fe0d_row34_col29" class="data row34 col29"></td>
 </tr>
 </tbody>
 </table>
@@ -1954,63 +2242,63 @@ Table&nbsp;3: Points contributed per position (including captain and chip bonuse
 <style type="text/css">
 </style>
 
-<table id="T_894c1" class="cell caption-top table table-sm table-striped small">
+<table id="T_7c2b0" class="cell caption-top table table-sm table-striped small">
 <thead>
 <tr class="header">
-<th id="T_894c1_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Position</th>
-<th id="T_894c1_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Points</th>
-<th id="T_894c1_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Players used</th>
-<th id="T_894c1_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Top player</th>
-<th id="T_894c1_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Top player points</th>
-<th id="T_894c1_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Starts</th>
-<th id="T_894c1_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">Captain</th>
+<th id="T_7c2b0_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Position</th>
+<th id="T_7c2b0_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Points</th>
+<th id="T_7c2b0_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Players used</th>
+<th id="T_7c2b0_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Top player</th>
+<th id="T_7c2b0_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Top player points</th>
+<th id="T_7c2b0_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Starts</th>
+<th id="T_7c2b0_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">Captain</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_894c1_row0_col0" class="data row0 col0">GK</td>
-<td id="T_894c1_row0_col1" class="data row0 col1">206</td>
-<td id="T_894c1_row0_col2" class="data row0 col2">9</td>
-<td id="T_894c1_row0_col3" class="data row0 col3">Rinne (Djurgården)</td>
-<td id="T_894c1_row0_col4" class="data row0 col4">56</td>
-<td id="T_894c1_row0_col5" class="data row0 col5">5</td>
-<td id="T_894c1_row0_col6" class="data row0 col6">0</td>
+<td id="T_7c2b0_row0_col0" class="data row0 col0">GK</td>
+<td id="T_7c2b0_row0_col1" class="data row0 col1">282</td>
+<td id="T_7c2b0_row0_col2" class="data row0 col2">10</td>
+<td id="T_7c2b0_row0_col3" class="data row0 col3">Rinne (Djurgården)</td>
+<td id="T_7c2b0_row0_col4" class="data row0 col4">73</td>
+<td id="T_7c2b0_row0_col5" class="data row0 col5">7</td>
+<td id="T_7c2b0_row0_col6" class="data row0 col6">0</td>
 </tr>
 <tr class="even">
-<td id="T_894c1_row1_col0" class="data row1 col0">DEF</td>
-<td id="T_894c1_row1_col1" class="data row1 col1">887</td>
-<td id="T_894c1_row1_col2" class="data row1 col2">36</td>
-<td id="T_894c1_row1_col3" class="data row1 col3">Johansson (Djurgården)</td>
-<td id="T_894c1_row1_col4" class="data row1 col4">61</td>
-<td id="T_894c1_row1_col5" class="data row1 col5">6</td>
-<td id="T_894c1_row1_col6" class="data row1 col6">0</td>
+<td id="T_7c2b0_row1_col0" class="data row1 col0">DEF</td>
+<td id="T_7c2b0_row1_col1" class="data row1 col1">1189</td>
+<td id="T_7c2b0_row1_col2" class="data row1 col2">46</td>
+<td id="T_7c2b0_row1_col3" class="data row1 col3">Johansson (Djurgården)</td>
+<td id="T_7c2b0_row1_col4" class="data row1 col4">69</td>
+<td id="T_7c2b0_row1_col5" class="data row1 col5">7</td>
+<td id="T_7c2b0_row1_col6" class="data row1 col6">0</td>
 </tr>
 <tr class="odd">
-<td id="T_894c1_row2_col0" class="data row2 col0">MID</td>
-<td id="T_894c1_row2_col1" class="data row2 col1">1187</td>
-<td id="T_894c1_row2_col2" class="data row2 col2">29</td>
-<td id="T_894c1_row2_col3" class="data row2 col3">Lind (Hammarby)</td>
-<td id="T_894c1_row2_col4" class="data row2 col4">149</td>
-<td id="T_894c1_row2_col5" class="data row2 col5">10</td>
-<td id="T_894c1_row2_col6" class="data row2 col6">2</td>
+<td id="T_7c2b0_row2_col0" class="data row2 col0">MID</td>
+<td id="T_7c2b0_row2_col1" class="data row2 col1">1571</td>
+<td id="T_7c2b0_row2_col2" class="data row2 col2">41</td>
+<td id="T_7c2b0_row2_col3" class="data row2 col3">Hegland (Djurgården)</td>
+<td id="T_7c2b0_row2_col4" class="data row2 col4">184</td>
+<td id="T_7c2b0_row2_col5" class="data row2 col5">14</td>
+<td id="T_7c2b0_row2_col6" class="data row2 col6">2</td>
 </tr>
 <tr class="even">
-<td id="T_894c1_row3_col0" class="data row3 col0">FWD</td>
-<td id="T_894c1_row3_col1" class="data row3 col1">785</td>
-<td id="T_894c1_row3_col2" class="data row3 col2">18</td>
-<td id="T_894c1_row3_col3" class="data row3 col3">Lien (Djurgården)</td>
-<td id="T_894c1_row3_col4" class="data row3 col4">110</td>
-<td id="T_894c1_row3_col5" class="data row3 col5">4</td>
-<td id="T_894c1_row3_col6" class="data row3 col6">2</td>
+<td id="T_7c2b0_row3_col0" class="data row3 col0">FWD</td>
+<td id="T_7c2b0_row3_col1" class="data row3 col1">1014</td>
+<td id="T_7c2b0_row3_col2" class="data row3 col2">20</td>
+<td id="T_7c2b0_row3_col3" class="data row3 col3">Ure (IK Sirius)</td>
+<td id="T_7c2b0_row3_col4" class="data row3 col4">117</td>
+<td id="T_7c2b0_row3_col5" class="data row3 col5">6</td>
+<td id="T_7c2b0_row3_col6" class="data row3 col6">2</td>
 </tr>
 <tr class="odd">
-<td id="T_894c1_row4_col0" class="data row4 col0">Total</td>
-<td id="T_894c1_row4_col1" class="data row4 col1">3065</td>
-<td id="T_894c1_row4_col2" class="data row4 col2">92</td>
-<td id="T_894c1_row4_col3" class="data row4 col3">Lind (MID, Hammarby)</td>
-<td id="T_894c1_row4_col4" class="data row4 col4">149</td>
-<td id="T_894c1_row4_col5" class="data row4 col5">10</td>
-<td id="T_894c1_row4_col6" class="data row4 col6">2</td>
+<td id="T_7c2b0_row4_col0" class="data row4 col0">Total</td>
+<td id="T_7c2b0_row4_col1" class="data row4 col1">4056</td>
+<td id="T_7c2b0_row4_col2" class="data row4 col2">117</td>
+<td id="T_7c2b0_row4_col3" class="data row4 col3">Hegland (MID, Djurgården)</td>
+<td id="T_7c2b0_row4_col4" class="data row4 col4">184</td>
+<td id="T_7c2b0_row4_col5" class="data row4 col5">14</td>
+<td id="T_7c2b0_row4_col6" class="data row4 col6">2</td>
 </tr>
 </tbody>
 </table>
@@ -2030,162 +2318,162 @@ Table&nbsp;4: Clubs ranked by points contributed (including captain and chip bon
 <style type="text/css">
 </style>
 
-<table id="T_09234" class="cell caption-top table table-sm table-striped small">
+<table id="T_18564" class="cell caption-top table table-sm table-striped small">
 <thead>
 <tr class="header">
-<th id="T_09234_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Rank</th>
-<th id="T_09234_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Club</th>
-<th id="T_09234_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Points</th>
-<th id="T_09234_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Players used</th>
-<th id="T_09234_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Starts</th>
-<th id="T_09234_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Top player</th>
-<th id="T_09234_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">Top player points</th>
+<th id="T_18564_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Rank</th>
+<th id="T_18564_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Club</th>
+<th id="T_18564_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Points</th>
+<th id="T_18564_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">Players used</th>
+<th id="T_18564_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">Starts</th>
+<th id="T_18564_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">Top player</th>
+<th id="T_18564_level0_col6" class="col_heading level0 col6" data-quarto-table-cell-role="th">Top player points</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_09234_row0_col0" class="data row0 col0">1</td>
-<td id="T_09234_row0_col1" class="data row0 col1">Djurgården</td>
-<td id="T_09234_row0_col2" class="data row0 col2">432</td>
-<td id="T_09234_row0_col3" class="data row0 col3">9</td>
-<td id="T_09234_row0_col4" class="data row0 col4">31</td>
-<td id="T_09234_row0_col5" class="data row0 col5">Hegland (MID)</td>
-<td id="T_09234_row0_col6" class="data row0 col6">113</td>
+<td id="T_18564_row0_col0" class="data row0 col0">1</td>
+<td id="T_18564_row0_col1" class="data row0 col1">Hammarby</td>
+<td id="T_18564_row0_col2" class="data row0 col2">556</td>
+<td id="T_18564_row0_col3" class="data row0 col3">11</td>
+<td id="T_18564_row0_col4" class="data row0 col4">39</td>
+<td id="T_18564_row0_col5" class="data row0 col5">Lind (MID)</td>
+<td id="T_18564_row0_col6" class="data row0 col6">149</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row1_col0" class="data row1 col0">2</td>
-<td id="T_09234_row1_col1" class="data row1 col1">Hammarby</td>
-<td id="T_09234_row1_col2" class="data row1 col2">403</td>
-<td id="T_09234_row1_col3" class="data row1 col3">10</td>
-<td id="T_09234_row1_col4" class="data row1 col4">27</td>
-<td id="T_09234_row1_col5" class="data row1 col5">Lind (MID)</td>
-<td id="T_09234_row1_col6" class="data row1 col6">149</td>
+<td id="T_18564_row1_col0" class="data row1 col0">2</td>
+<td id="T_18564_row1_col1" class="data row1 col1">Djurgården</td>
+<td id="T_18564_row1_col2" class="data row1 col2">496</td>
+<td id="T_18564_row1_col3" class="data row1 col3">10</td>
+<td id="T_18564_row1_col4" class="data row1 col4">37</td>
+<td id="T_18564_row1_col5" class="data row1 col5">Hegland (MID)</td>
+<td id="T_18564_row1_col6" class="data row1 col6">184</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row2_col0" class="data row2 col0">3</td>
-<td id="T_09234_row2_col1" class="data row2 col1">IK Sirius</td>
-<td id="T_09234_row2_col2" class="data row2 col2">374</td>
-<td id="T_09234_row2_col3" class="data row2 col3">8</td>
-<td id="T_09234_row2_col4" class="data row2 col4">32</td>
-<td id="T_09234_row2_col5" class="data row2 col5">Bjerkebo (MID)</td>
-<td id="T_09234_row2_col6" class="data row2 col6">118</td>
+<td id="T_18564_row2_col0" class="data row2 col0">3</td>
+<td id="T_18564_row2_col1" class="data row2 col1">IK Sirius</td>
+<td id="T_18564_row2_col2" class="data row2 col2">417</td>
+<td id="T_18564_row2_col3" class="data row2 col3">8</td>
+<td id="T_18564_row2_col4" class="data row2 col4">33</td>
+<td id="T_18564_row2_col5" class="data row2 col5">Bjerkebo (MID)</td>
+<td id="T_18564_row2_col6" class="data row2 col6">136</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row3_col0" class="data row3 col0">4</td>
-<td id="T_09234_row3_col1" class="data row3 col1">Västerås SK</td>
-<td id="T_09234_row3_col2" class="data row3 col2">236</td>
-<td id="T_09234_row3_col3" class="data row3 col3">9</td>
-<td id="T_09234_row3_col4" class="data row3 col4">16</td>
-<td id="T_09234_row3_col5" class="data row3 col5">Taonsa (MID)</td>
-<td id="T_09234_row3_col6" class="data row3 col6">72</td>
+<td id="T_18564_row3_col0" class="data row3 col0">4</td>
+<td id="T_18564_row3_col1" class="data row3 col1">Västerås SK</td>
+<td id="T_18564_row3_col2" class="data row3 col2">335</td>
+<td id="T_18564_row3_col3" class="data row3 col3">9</td>
+<td id="T_18564_row3_col4" class="data row3 col4">25</td>
+<td id="T_18564_row3_col5" class="data row3 col5">Taonsa (MID)</td>
+<td id="T_18564_row3_col6" class="data row3 col6">116</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row4_col0" class="data row4 col0">5</td>
-<td id="T_09234_row4_col1" class="data row4 col1">BK Häcken</td>
-<td id="T_09234_row4_col2" class="data row4 col2">192</td>
-<td id="T_09234_row4_col3" class="data row4 col3">4</td>
-<td id="T_09234_row4_col4" class="data row4 col4">14</td>
-<td id="T_09234_row4_col5" class="data row4 col5">Lindberg (MID)</td>
-<td id="T_09234_row4_col6" class="data row4 col6">84</td>
+<td id="T_18564_row4_col0" class="data row4 col0">5</td>
+<td id="T_18564_row4_col1" class="data row4 col1">BK Häcken</td>
+<td id="T_18564_row4_col2" class="data row4 col2">302</td>
+<td id="T_18564_row4_col3" class="data row4 col3">6</td>
+<td id="T_18564_row4_col4" class="data row4 col4">26</td>
+<td id="T_18564_row4_col5" class="data row4 col5">Lindgren (FWD)</td>
+<td id="T_18564_row4_col6" class="data row4 col6">80</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row5_col0" class="data row5 col0">6</td>
-<td id="T_09234_row5_col1" class="data row5 col1">IFK Göteborg</td>
-<td id="T_09234_row5_col2" class="data row5 col2">176</td>
-<td id="T_09234_row5_col3" class="data row5 col3">4</td>
-<td id="T_09234_row5_col4" class="data row5 col4">10</td>
-<td id="T_09234_row5_col5" class="data row5 col5">Heintz (MID)</td>
-<td id="T_09234_row5_col6" class="data row5 col6">79</td>
+<td id="T_18564_row5_col0" class="data row5 col0">6</td>
+<td id="T_18564_row5_col1" class="data row5 col1">Kalmar FF</td>
+<td id="T_18564_row5_col2" class="data row5 col2">264</td>
+<td id="T_18564_row5_col3" class="data row5 col3">8</td>
+<td id="T_18564_row5_col4" class="data row5 col4">24</td>
+<td id="T_18564_row5_col5" class="data row5 col5">Sagoe Jr (MID)</td>
+<td id="T_18564_row5_col6" class="data row5 col6">75</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row6_col0" class="data row6 col0">7</td>
-<td id="T_09234_row6_col1" class="data row6 col1">Malmö FF</td>
-<td id="T_09234_row6_col2" class="data row6 col2">165</td>
-<td id="T_09234_row6_col3" class="data row6 col3">4</td>
-<td id="T_09234_row6_col4" class="data row6 col4">15</td>
-<td id="T_09234_row6_col5" class="data row6 col5">Botheim (FWD)</td>
-<td id="T_09234_row6_col6" class="data row6 col6">87</td>
+<td id="T_18564_row6_col0" class="data row6 col0">7</td>
+<td id="T_18564_row6_col1" class="data row6 col1">IFK Göteborg</td>
+<td id="T_18564_row6_col2" class="data row6 col2">235</td>
+<td id="T_18564_row6_col3" class="data row6 col3">7</td>
+<td id="T_18564_row6_col4" class="data row6 col4">16</td>
+<td id="T_18564_row6_col5" class="data row6 col5">Heintz (MID)</td>
+<td id="T_18564_row6_col6" class="data row6 col6">79</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row7_col0" class="data row7 col0">8</td>
-<td id="T_09234_row7_col1" class="data row7 col1">Kalmar FF</td>
-<td id="T_09234_row7_col2" class="data row7 col2">160</td>
-<td id="T_09234_row7_col3" class="data row7 col3">6</td>
-<td id="T_09234_row7_col4" class="data row7 col4">16</td>
-<td id="T_09234_row7_col5" class="data row7 col5">Sagoe Jr (MID)</td>
-<td id="T_09234_row7_col6" class="data row7 col6">75</td>
+<td id="T_18564_row7_col0" class="data row7 col0">8</td>
+<td id="T_18564_row7_col1" class="data row7 col1">Örgryte IS</td>
+<td id="T_18564_row7_col2" class="data row7 col2">221</td>
+<td id="T_18564_row7_col3" class="data row7 col3">10</td>
+<td id="T_18564_row7_col4" class="data row7 col4">18</td>
+<td id="T_18564_row7_col5" class="data row7 col5">Christoffersson (FWD)</td>
+<td id="T_18564_row7_col6" class="data row7 col6">43</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row8_col0" class="data row8 col0">9</td>
-<td id="T_09234_row8_col1" class="data row8 col1">IF Elfsborg</td>
-<td id="T_09234_row8_col2" class="data row8 col2">159</td>
-<td id="T_09234_row8_col3" class="data row8 col3">6</td>
-<td id="T_09234_row8_col4" class="data row8 col4">14</td>
-<td id="T_09234_row8_col5" class="data row8 col5">Kamara (MID)</td>
-<td id="T_09234_row8_col6" class="data row8 col6">66</td>
+<td id="T_18564_row8_col0" class="data row8 col0">9</td>
+<td id="T_18564_row8_col1" class="data row8 col1">IF Elfsborg</td>
+<td id="T_18564_row8_col2" class="data row8 col2">219</td>
+<td id="T_18564_row8_col3" class="data row8 col3">6</td>
+<td id="T_18564_row8_col4" class="data row8 col4">18</td>
+<td id="T_18564_row8_col5" class="data row8 col5">Östman (FWD)</td>
+<td id="T_18564_row8_col6" class="data row8 col6">75</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row9_col0" class="data row9 col0">10</td>
-<td id="T_09234_row9_col1" class="data row9 col1">GAIS</td>
-<td id="T_09234_row9_col2" class="data row9 col2">146</td>
-<td id="T_09234_row9_col3" class="data row9 col3">6</td>
-<td id="T_09234_row9_col4" class="data row9 col4">14</td>
-<td id="T_09234_row9_col5" class="data row9 col5">Krasniqi (GK)</td>
-<td id="T_09234_row9_col6" class="data row9 col6">43</td>
+<td id="T_18564_row9_col0" class="data row9 col0">10</td>
+<td id="T_18564_row9_col1" class="data row9 col1">AIK</td>
+<td id="T_18564_row9_col2" class="data row9 col2">189</td>
+<td id="T_18564_row9_col3" class="data row9 col3">7</td>
+<td id="T_18564_row9_col4" class="data row9 col4">18</td>
+<td id="T_18564_row9_col5" class="data row9 col5">Hove (MID)</td>
+<td id="T_18564_row9_col6" class="data row9 col6">47</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row10_col0" class="data row10 col0">11</td>
-<td id="T_09234_row10_col1" class="data row10 col1">AIK</td>
-<td id="T_09234_row10_col2" class="data row10 col2">128</td>
-<td id="T_09234_row10_col3" class="data row10 col3">5</td>
-<td id="T_09234_row10_col4" class="data row10 col4">11</td>
-<td id="T_09234_row10_col5" class="data row10 col5">Carlstrand (FWD)</td>
-<td id="T_09234_row10_col6" class="data row10 col6">46</td>
+<td id="T_18564_row10_col0" class="data row10 col0">11</td>
+<td id="T_18564_row10_col1" class="data row10 col1">GAIS</td>
+<td id="T_18564_row10_col2" class="data row10 col2">171</td>
+<td id="T_18564_row10_col3" class="data row10 col3">8</td>
+<td id="T_18564_row10_col4" class="data row10 col4">16</td>
+<td id="T_18564_row10_col5" class="data row10 col5">Krasniqi (GK)</td>
+<td id="T_18564_row10_col6" class="data row10 col6">52</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row11_col0" class="data row11 col0">12</td>
-<td id="T_09234_row11_col1" class="data row11 col1">Örgryte IS</td>
-<td id="T_09234_row11_col2" class="data row11 col2">127</td>
-<td id="T_09234_row11_col3" class="data row11 col3">6</td>
-<td id="T_09234_row11_col4" class="data row11 col4">9</td>
-<td id="T_09234_row11_col5" class="data row11 col5">Andreasson (DEF)</td>
-<td id="T_09234_row11_col6" class="data row11 col6">34</td>
+<td id="T_18564_row11_col0" class="data row11 col0">12</td>
+<td id="T_18564_row11_col1" class="data row11 col1">BP</td>
+<td id="T_18564_row11_col2" class="data row11 col2">170</td>
+<td id="T_18564_row11_col3" class="data row11 col3">7</td>
+<td id="T_18564_row11_col4" class="data row11 col4">17</td>
+<td id="T_18564_row11_col5" class="data row11 col5">Hansen (MID)</td>
+<td id="T_18564_row11_col6" class="data row11 col6">57</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row12_col0" class="data row12 col0">13</td>
-<td id="T_09234_row12_col1" class="data row12 col1">Mjällby AIF</td>
-<td id="T_09234_row12_col2" class="data row12 col2">119</td>
-<td id="T_09234_row12_col3" class="data row12 col3">4</td>
-<td id="T_09234_row12_col4" class="data row12 col4">11</td>
-<td id="T_09234_row12_col5" class="data row12 col5">Bergström (FWD)</td>
-<td id="T_09234_row12_col6" class="data row12 col6">56</td>
+<td id="T_18564_row12_col0" class="data row12 col0">13</td>
+<td id="T_18564_row12_col1" class="data row12 col1">Malmö FF</td>
+<td id="T_18564_row12_col2" class="data row12 col2">142</td>
+<td id="T_18564_row12_col3" class="data row12 col3">3</td>
+<td id="T_18564_row12_col4" class="data row12 col4">13</td>
+<td id="T_18564_row12_col5" class="data row12 col5">Botheim (FWD)</td>
+<td id="T_18564_row12_col6" class="data row12 col6">87</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row13_col0" class="data row13 col0">14</td>
-<td id="T_09234_row13_col1" class="data row13 col1">Degerfors IF</td>
-<td id="T_09234_row13_col2" class="data row13 col2">116</td>
-<td id="T_09234_row13_col3" class="data row13 col3">5</td>
-<td id="T_09234_row13_col4" class="data row13 col4">8</td>
-<td id="T_09234_row13_col5" class="data row13 col5">Vukojevic (FWD)</td>
-<td id="T_09234_row13_col6" class="data row13 col6">32</td>
+<td id="T_18564_row13_col0" class="data row13 col0">14</td>
+<td id="T_18564_row13_col1" class="data row13 col1">Degerfors IF</td>
+<td id="T_18564_row13_col2" class="data row13 col2">141</td>
+<td id="T_18564_row13_col3" class="data row13 col3">7</td>
+<td id="T_18564_row13_col4" class="data row13 col4">11</td>
+<td id="T_18564_row13_col5" class="data row13 col5">Igonen (GK)</td>
+<td id="T_18564_row13_col6" class="data row13 col6">36</td>
 </tr>
 <tr class="odd">
-<td id="T_09234_row14_col0" class="data row14 col0">15</td>
-<td id="T_09234_row14_col1" class="data row14 col1">BP</td>
-<td id="T_09234_row14_col2" class="data row14 col2">94</td>
-<td id="T_09234_row14_col3" class="data row14 col3">4</td>
-<td id="T_09234_row14_col4" class="data row14 col4">10</td>
-<td id="T_09234_row14_col5" class="data row14 col5">Hansen (MID)</td>
-<td id="T_09234_row14_col6" class="data row14 col6">46</td>
+<td id="T_18564_row14_col0" class="data row14 col0">15</td>
+<td id="T_18564_row14_col1" class="data row14 col1">Mjällby AIF</td>
+<td id="T_18564_row14_col2" class="data row14 col2">129</td>
+<td id="T_18564_row14_col3" class="data row14 col3">5</td>
+<td id="T_18564_row14_col4" class="data row14 col4">12</td>
+<td id="T_18564_row14_col5" class="data row14 col5">Bergström (FWD)</td>
+<td id="T_18564_row14_col6" class="data row14 col6">56</td>
 </tr>
 <tr class="even">
-<td id="T_09234_row15_col0" class="data row15 col0">16</td>
-<td id="T_09234_row15_col1" class="data row15 col1">Halmstads BK</td>
-<td id="T_09234_row15_col2" class="data row15 col2">38</td>
-<td id="T_09234_row15_col3" class="data row15 col3">3</td>
-<td id="T_09234_row15_col4" class="data row15 col4">4</td>
-<td id="T_09234_row15_col5" class="data row15 col5">Rönning (GK)</td>
-<td id="T_09234_row15_col6" class="data row15 col6">16</td>
+<td id="T_18564_row15_col0" class="data row15 col0">16</td>
+<td id="T_18564_row15_col1" class="data row15 col1">Halmstads BK</td>
+<td id="T_18564_row15_col2" class="data row15 col2">69</td>
+<td id="T_18564_row15_col3" class="data row15 col3">6</td>
+<td id="T_18564_row15_col4" class="data row15 col4">7</td>
+<td id="T_18564_row15_col5" class="data row15 col5">Boman (DEF)</td>
+<td id="T_18564_row15_col6" class="data row15 col6">19</td>
 </tr>
 </tbody>
 </table>
@@ -2197,6 +2485,7 @@ Table&nbsp;4: Clubs ranked by points contributed (including captain and chip bon
 <section id="pruning-1" class="level3">
 <h3 class="anchored" data-anchor-id="pruning-1">Pruning</h3>
 <p>With the slow convergence of the full hindsight optimization problem, it is interesting to see how pruning can help. By pruning we mean the process of disregarding certain player-gameweek combinations completely to reduce the size of the problem and lower the computational time.</p>
+<p>The pruning experiments below were run on the first 22 gameweeks, where the full problem could be solved to proven optimality: <strong>2861</strong> points, after around 33 hours (the score was found after around 2 hours, and the rest of the time was spent reducing the upper bound).</p>
 <p>We first consider the points/price ratio for every gameweek and player. We set a threshold and prune all player-gameweeks where the ratio falls below the threshold. In <a href="#fig-simple-threshold-pruning" class="quarto-xref">Figure&nbsp;2</a> we show the optimal score and computation time (to 0 optimality gap) for a few different thresholds.</p>
 <div id="cell-fig-simple-threshold-pruning" class="cell" data-execution_count="18">
 <div class="cell-output cell-output-display">
@@ -2206,14 +2495,14 @@ Table&nbsp;4: Clubs ranked by points contributed (including captain and chip bon
 <img src="index_files/figure-html/fig-simple-threshold-pruning-output-1.png" width="758" height="422" class="figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-simple-threshold-pruning-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Optimal score against computation time when pruning all player-gameweeks with a points/price ratio below a threshold (the number next to each point). The grey point is the full problem without pruning. Each run is solved to optimality; note the logarithmic time axis.
+Figure&nbsp;2: Optimal score against computation time when pruning all player-gameweeks with a points/price ratio below a threshold (the number next to each point). The grey point is the full problem without pruning (gameweeks 1–22). Each run is solved to optimality; note the logarithmic time axis.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>As expected, with this pruning we trade off points for computation time. But is it a good deal? Comparing to the optimal play in <a href="#tbl-season-grid" class="quarto-xref">Table&nbsp;2</a>, we see that this rather crude pruning disregards a lot of bench-players, for instance Ohlsson (Degerfors) in gameweek 1, who then takes place in the bus in gameweek 2 and delivers 26 (<span class="math inline">\(=2 \cdot 13\)</span>) points.</p>
-<p>An alternative method is to look at three consecutive gameweeks and only prune the middle gameweek if all of them fall below a certain threshold. We show a similar plot for this strategy in <a href="#fig-tripple-threshold-pruning" class="quarto-xref">Figure&nbsp;3</a>. We reach at most 2858 (3 points gap to the full problem), but already in around 4.5 hours with the 0.6 threshold. This strategy is strictly better than the single gameweek pruning, but it still misses som piece in the full problem squad puzzle.</p>
+<p>As expected, with this pruning we trade off points for computation time. But is it a good deal? Comparing to the best found play in <a href="#tbl-season-grid" class="quarto-xref">Table&nbsp;2</a>, we see that this rather crude pruning disregards a lot of bench-players, for instance Ohlsson (Degerfors) in gameweek 1, who then takes place in the bus in gameweek 2 and delivers 26 (<span class="math inline">\(=2 \cdot 13\)</span>) points.</p>
+<p>An alternative method is to look at three consecutive gameweeks and only prune the middle gameweek if all of them fall below a certain threshold. We show a similar plot for this strategy in <a href="#fig-tripple-threshold-pruning" class="quarto-xref">Figure&nbsp;3</a>. We reach at most 2858 (3 points gap to the full problem), but already in around 4.5 hours with the 0.6 threshold. This strategy is strictly better than the single gameweek pruning, but it still misses som piece in the full problem squad puzzle. This is the pruning we use as warm start for the full season: with threshold 1.2 it reaches 3673 points in about 1.5 hours, 87 points below the best found full-season score.</p>
 <div id="cell-fig-tripple-threshold-pruning" class="cell" data-execution_count="19">
 <div class="cell-output cell-output-display">
 <div id="fig-tripple-threshold-pruning" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -2228,13 +2517,14 @@ Figure&nbsp;3: Optimal score against computation time when pruning the middle ga
 </div>
 </div>
 </div>
-<p>Finally, another obviously good strategy is to not play any Hammarby or AIK players at all (actually rules I follow myself). The optimal score under this assumption is <strong>2742</strong> points, a sacrifice of 119 points I am willing to make.</p>
+<p>Finally, another obviously good strategy is to not play any Hammarby or AIK players at all (actually rules I follow myself). The optimal score under this assumption (gameweeks 1–22) is <strong>2742</strong> points, a sacrifice of 119 points I am willing to make.</p>
 </section>
 </section>
 <section id="open-problems" class="level2">
 <h2 class="anchored" data-anchor-id="open-problems">Open problems</h2>
 <p>For those who are interested, here follows problems to work on.</p>
 <ul>
+<li><p><strong>Close the gap for the full season</strong>. Is 3760 the optimal score for the 2026 season? The solver has proven that the optimum is at most 3826, but closing the gap needs either more computing power or a smarter formulation, for example tighter constraints or a better warm start.</p></li>
 <li><p><strong>Prove that certain pruning strategies never reduce score</strong>. It might be possible to prove that some players are truly useless, i.e., that there are always a strictly better alternative. Pruning such players would then speed up the solution of the problem without sacrifising points. Obviously the pruning strategy have to be general or simple, however you want to define that. The point is, of course one could prune all players who are not in <a href="#tbl-season-grid" class="quarto-xref">Table&nbsp;2</a>, but that is not very interesting or generalizable.</p></li>
 <li><p><strong>Ghost ship</strong>. Many players forget about Fantasy Allsvenskan after a few weeks, some even after the first. It would be interesting to find out which is the optimal so-called ghost ship, i.e., a squad and starting 11 that are forgotten about and play the whole season. Maybe a chip can be played gameweek 1? For this problem, funtionality should be added letting bench players step in when some starting 11 players do not even come to the game.</p></li>
 <li><p><strong>Other fun player selections</strong>. For instance: best team only playing at home, only playing at grass, only using Norwegians, etc.</p></li>
