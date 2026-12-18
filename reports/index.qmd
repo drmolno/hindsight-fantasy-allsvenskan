@@ -11,10 +11,10 @@ include-in-header:
       a.quarto-xref { color: inherit; text-decoration: none; pointer-events: none; cursor: text; }
     </style>
 ---
-This project explores the maximal possible Fantasy Allsvenskan 2026 score. Instead of playing the game in the standard, predictive manner, we look at the season in hindstight, with the knowledge of how all players performed, and try to figure out the play that would have given the highest number of points. We phrase the problem as an integer program. The program is rather large, and we also investigare certain approximations and clever efficient solutions. On this page we present the optimal play we have found and invite all nerds to find faster ways of getting there. The page is updated as more gameweeks are completed. 
+This project explores the maximal possible Fantasy Allsvenskan 2026 score. Instead of playing the game in the standard, predictive manner, we look at the season in hindstight, with the knowledge of how all players performed, and try to figure out the play that would have given the highest number of points. We phrase the problem as an integer program. The program is rather large, and we also investigare certain approximations and clever efficient solutions. On this page we present the best play we have found for the full 2026 season and invite all nerds to find faster ways of getting there. 
 
 ## Introduction
-[Allsvenskan](https://allsvenskan.se/) is Sweden's highest football league (21st in Europe [UEFA](https://www.uefa.com/nationalassociations/uefarankings/country/?year=2027)). Including 16 teams, from Malmö in the south, to Uppsala in central Sweden (there are no northern teams since GIF Sundsvall were relegated in 2022), the league is played over 30 gameweeks from April through November. Mjällby AIF are reigning champions with the all time 75 points record from 2025. As of September 2026, this year Sirius are on track to take their first ever trofy, though 8 gameweeks remain. 
+[Allsvenskan](https://allsvenskan.se/) is Sweden's highest football league (21st in Europe [UEFA](https://www.uefa.com/nationalassociations/uefarankings/country/?year=2027)). Including 16 teams, from Malmö in the south, to Uppsala in central Sweden (there are no northern teams since GIF Sundsvall were relegated in 2022), the league is played over 30 gameweeks from April through November. Mjällby AIF won the 2025 title with the all time record of 75 points. In 2026, IK Sirius took their first ever title. After nearly throwing away a huge lead, they secured it in the last gameweek, three points ahead of Hammarby. 
 
 For football enthusaists who did not make it as players, *Fantasy* Allsvenskan provides an alternative chance to be the best, or at least to dominate the local friends league. Based on the enourmously popular [Fantasy Premier League](https://fantasy.premierleague.com/en/), [Fantasy Allsvenskan](https://fantasy.allsvenskan.se/) is a strategy game where the objective is to compose a squad of Allsvenskan players, who are then scored based on their real life performance. The fantasy manager who collects the most points over the whole season wins. Now while silly, this is not a simple game. With the option of transfering players between gameweeks, the selection of the starting 11 (out of the 15 player squad), and the choice of a captain (one player who's score is counted twice), all to optimize a score based on what *might* happen in the chaotic league, Fantasy Allsvenskan is a highly complex and stochastic prediction problem. 
 
@@ -22,7 +22,7 @@ In this project, we simplify the problem by completely removing stochasticity fr
 
 [Alpscode](https://alpscode.com/blog/hindsight-optimization/) solved the hindsight optimization problem for FPL the 2019/2020 season (this page is inspired by Alpscode's blog post) by phrasing it as a mixed-integer linear program, and found a solution which scored 4984 points, where the best predictive human player (Joshua Bull: another mathematician) scored 2557 points ([mathematical strategy explained here](https://www.youtube.com/watch?v=LzEuweGrHvc)). The rather large difference goes to show the difficulty of the prediction problem.
 
-In this project, we approach the hindsight Fantasy Allsvenskan problem, which to our knowledge has not been solved before. We phrase the problem as an integer program and solve it using highly optimized software. Given that the program is large and the optimization is slow, we also play around with effienct approximations based on preemptively pruning parts of the available choices. So far we have been able to solve the problem to proven optimality, but it takes many hours, and the problem grows with every gameweek. We therefore invite anyone to contribute smart and fast heuristics, such as new pruning strategies. Our code is available in this [github repo](https://github.com/drmolno/hindsight-fantasy-allsvenskan).
+In this project, we approach the hindsight Fantasy Allsvenskan problem, which to our knowledge has not been solved before. We phrase the problem as an integer program and solve it using highly optimized software. Given that the program is large and the optimization is slow, we also play around with effienct approximations based on preemptively pruning parts of the available choices. We have solved the problem to proven optimality for the first 23 gameweeks, which took more than six days of computing. For the full season of 30 gameweeks we stopped the solver after 72 hours, with a best found score proven to be within 1.8% of the optimum. We therefore invite anyone to contribute smart and fast heuristics, such as new pruning strategies. Our code is available in this [github repo](https://github.com/drmolno/hindsight-fantasy-allsvenskan).
 
 *Disclaimer*. if it is not yet cristal clear, this page will not help you win the normal, predictive Fantasy Allsvenskan. Not this year nor the coming. That is, unless you can see into the future. 
 
@@ -418,11 +418,11 @@ show_source(add_gameweek_pruning)
 ### Optimization
 We run the optimization with [GUROBI](https://www.gurobi.com/) through the Python [PuLP package](https://pypi.org/project/PuLP/). 
 
+The full season is slow to solve, so we run it in two steps. First we solve a pruned version of the problem (see the pruning section below), which takes about 1.5 hours. Its solution is also a valid play in the full problem, so we use it as the starting point (a *warm start*) for the solver on the full, unpruned problem. During the run, the best solution found so far is saved regularly, so a long run can be resumed after a crash.
+
 
 ## Results
-*Currently the problem has been solved until gameweek 22.*
-
-We first solve the full problem. The optimizer finished after around 33 hours, with the convergence shown in @fig-convergence. In the end the (proven) optimal score is **2861** points. We see that this score is found after around 2 hours, and the rest of the time is spent reducing the upper bound. The full optimal solution is found in @tbl-season-grid below. @tbl-positions shows the most important contributers per position. @tbl-clubs shows the contributions by each of the clubs (while Hammarby has the most utilized player, Djurgården is the most contributing club). 
+We solve the full problem for all 30 gameweeks. We stopped the optimizer after 72 hours, with the convergence shown in @fig-convergence. The best found score is **3760** points, and the solver has proven that no play scores more than **3826** points, so the best found solution is within 1.76% of the optimum. Starting from the warm start of 3673 points, the score of 3760 is found after about 40 minutes, and the rest of the run is spent reducing the upper bound. Whether 3760 is optimal is still open. The best found solution is shown in @tbl-season-grid below. @tbl-positions shows the most important contributors per position. @tbl-clubs shows the contributions by each of the clubs (Hammarby is the most contributing club, while Djurgården's Hegland is the most contributing player). 
 
 
 ```{python}
@@ -434,7 +434,7 @@ sys.path.append("..")
 from core.io import load_convergence, SOLUTIONS_DIR
 from core.plots import plot_convergence
 
-convergence_gw = 22
+convergence_gw = 30
 if (SOLUTIONS_DIR / f"convergence_through_{convergence_gw:02d}.parquet").exists():
     fig = plot_convergence(load_convergence(convergence_gw))
 else:
@@ -450,7 +450,7 @@ sys.path.append("..")
 from core.report import build_season_grid
 from core.io import load_solution, load_parquet, OUT_DIR
 
-picks, chips = load_solution(through_gw=22)
+picks, chips = load_solution(through_gw=30)
 stats = load_parquet("player_data.parquet", OUT_DIR)
 names = load_parquet("names.parquet", OUT_DIR)
 
@@ -488,7 +488,7 @@ sys.path.append("..")
 from core.io import load_solution, load_parquet, OUT_DIR
 from core.report import player_contributions, position_summary
 
-summary_gw = 22
+summary_gw = 30
 picks, chips = load_solution(through_gw=summary_gw)
 contrib = player_contributions(picks, chips, load_parquet("player_data.parquet", OUT_DIR), load_parquet("names.parquet", OUT_DIR))
 positions = position_summary(contrib)
@@ -510,11 +510,13 @@ clubs.style.hide(axis="index")
 ### Pruning
 With the slow convergence of the full hindsight optimization problem, it is interesting to see how pruning can help. By pruning we mean the process of disregarding certain player-gameweek combinations completely to reduce the size of the problem and lower the computational time.
 
+The pruning experiments below were run on the first 22 gameweeks, where the full problem could be solved to proven optimality: **2861** points, after around 33 hours (the score was found after around 2 hours, and the rest of the time was spent reducing the upper bound).
+
 We first consider the points/price ratio for every gameweek and player. We set a threshold and prune all player-gameweeks where the ratio falls below the threshold. In @fig-simple-threshold-pruning we show the optimal score and computation time (to 0 optimality gap) for a few different thresholds. 
 
 ```{python}
 #| label: fig-simple-threshold-pruning
-#| fig-cap: "Optimal score against computation time when pruning all player-gameweeks with a points/price ratio below a threshold (the number next to each point). The grey point is the full problem without pruning. Each run is solved to optimality; note the logarithmic time axis."
+#| fig-cap: "Optimal score against computation time when pruning all player-gameweeks with a points/price ratio below a threshold (the number next to each point). The grey point is the full problem without pruning (gameweeks 1–22). Each run is solved to optimality; note the logarithmic time axis."
 #| echo: false
 import pandas as pd
 from core.io import load_convergence, SOLUTIONS_DIR
@@ -525,9 +527,9 @@ unpruned = load_convergence(int(threshold_results["through_gw"].iloc[0]))
 fig = plot_pruning_tradeoff(threshold_results, reference=(unpruned["time"].iloc[-1], unpruned["best_obj"].iloc[-1]))
 ```
 
-As expected, with this pruning we trade off points for computation time. But is it a good deal? Comparing to the optimal play in @tbl-season-grid, we see that this rather crude pruning disregards a lot of bench-players, for instance Ohlsson (Degerfors) in gameweek 1, who then takes place in the bus in gameweek 2 and delivers 26 ($=2 \cdot 13$) points. 
+As expected, with this pruning we trade off points for computation time. But is it a good deal? Comparing to the best found play in @tbl-season-grid, we see that this rather crude pruning disregards a lot of bench-players, for instance Ohlsson (Degerfors) in gameweek 1, who then takes place in the bus in gameweek 2 and delivers 26 ($=2 \cdot 13$) points. 
 
-An alternative method is to look at three consecutive gameweeks and only prune the middle gameweek if all of them fall below a certain threshold. We show a similar plot for this strategy in @fig-tripple-threshold-pruning. We reach at most 2858 (3 points gap to the full problem), but already in around 4.5 hours with the 0.6 threshold. This strategy is strictly better than the single gameweek pruning, but it still misses som piece in the full problem squad puzzle.  
+An alternative method is to look at three consecutive gameweeks and only prune the middle gameweek if all of them fall below a certain threshold. We show a similar plot for this strategy in @fig-tripple-threshold-pruning. We reach at most 2858 (3 points gap to the full problem), but already in around 4.5 hours with the 0.6 threshold. This strategy is strictly better than the single gameweek pruning, but it still misses som piece in the full problem squad puzzle. This is the pruning we use as warm start for the full season: with threshold 1.2 it reaches 3673 points in about 1.5 hours, 87 points below the best found full-season score.  
 
 ```{python}
 #| label: fig-tripple-threshold-pruning
@@ -542,10 +544,12 @@ unpruned = load_convergence(int(threshold_results["through_gw"].iloc[0]))
 fig = plot_pruning_tradeoff(threshold_results, reference=(unpruned["time"].iloc[-1], unpruned["best_obj"].iloc[-1]))
 ```
 
-Finally, another obviously good strategy is to not play any Hammarby or AIK players at all (actually rules I follow myself). The optimal score under this assumption is **2742** points, a sacrifice of 119 points I am willing to make.
+Finally, another obviously good strategy is to not play any Hammarby or AIK players at all (actually rules I follow myself). The optimal score under this assumption (gameweeks 1–22) is **2742** points, a sacrifice of 119 points I am willing to make.
 
 ## Open problems
 For those who are interested, here follows problems to work on.
+
+* **Close the gap for the full season**. Is 3760 the optimal score for the 2026 season? The solver has proven that the optimum is at most 3826, but closing the gap needs either more computing power or a smarter formulation, for example tighter constraints or a better warm start.
 
 * **Prove that certain pruning strategies never reduce score**. It might be possible to prove that some players are truly useless, i.e., that there are always a strictly better alternative. Pruning such players would then speed up the solution of the problem without sacrifising points. Obviously the pruning strategy have to be general or simple, however you want to define that. The point is, of course one could prune all players who are not in @tbl-season-grid, but that is not very interesting or generalizable. 
 
